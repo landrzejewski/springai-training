@@ -10,16 +10,18 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.chat.prompt.SystemPromptTemplate;
 import org.springframework.ai.converter.MapOutputConverter;
+import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.Resource;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import pl.training.springai.advisor.TimestampAdvisor;
 import pl.training.springai.model.Book;
 import pl.training.springai.model.PromptRequest;
+import pl.training.springai.tools.DateTime;
+import pl.training.springai.tools.DoubleValue;
+import pl.training.springai.tools.Power;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
@@ -249,5 +251,29 @@ public class ChatController {
                 .content();
     }
 
+    @PostMapping("chat-with-conversation/{id}")
+    public Flux<String> chatWithStreaming(@RequestBody String text, @PathVariable String id) {
+        return chatClient.prompt(text)
+                .advisors(SessionAdvisors.session(id))
+                .stream()
+                .content();
+    }
+
+    private static final String DEFAULT_SESSION_ID = "default";
+
+    @PostMapping("chat-with-tools")
+    public Flux<String> chatWithTools(@RequestBody String text) {
+        var callbacks = FunctionToolCallback.builder("power", new Power())
+                .description("Calculates the square of a number (value * value")
+                .inputType(DoubleValue.class)
+                .build();
+
+        return chatClient.prompt(text)
+                .tools(new DateTime(), callbacks)
+                .toolContext(Map.of("userId", "123"))
+                .advisors(SessionAdvisors.session(DEFAULT_SESSION_ID))
+                .stream()
+                .content();
+    }
 
 }

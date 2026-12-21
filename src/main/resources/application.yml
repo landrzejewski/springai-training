@@ -10,6 +10,14 @@ spring:
         temperature: 1
         max-completion-tokens: 4096
         reasoning-effort: none
+    session:
+      repository:
+        jdbc:
+          initialize-schema: always
+  datasource:
+    url: jdbc:postgresql://localhost:5432/training
+    username: admin
+    password: admin
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG

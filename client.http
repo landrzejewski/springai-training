@@ -111,6 +111,41 @@ Content-Type: application/json
   "userPromptText": "What is my name?"
 }
 
+###
+
+POST http://localhost:8080/chat-with-conversation/1
+Accept: application/stream+json
+Content-Type: application/json
+
+{
+  "userPromptText": "My name is Luc"
+}
+
+###
+
+POST http://localhost:8080/chat-with-conversation/1
+Accept: application/stream+json
+Content-Type: application/json
+
+{
+  "userPromptText": "What is my name?"
+}
+
+
+###
+
+POST http://localhost:8080/chat-with-tools
+Accept: application/stream+json
+
+What time is it now?
+
+###
+
+POST http://localhost:8080/chat-with-tools
+Accept: application/stream+json
+
+Calculate 2 to the power od 2. Use available tools
+
 ### Ćwiczenie 1: analiza pojedynczego zgłoszenia
 
 POST http://localhost:8080/ticket-analysis?language=pl
@@ -128,3 +163,4 @@ Content-Type: application/json
   "Świetny produkt, polecam!",
   "Dzień dobry, gdzie mogę pobrać fakturę do zamówienia 1234?"
 ]
+
