@@ -265,7 +265,7 @@ public class ChatController {
     public Flux<String> chatWithTools(@RequestBody String text) {
         var callbacks = FunctionToolCallback.builder("power", new Power())
                 .description("Calculates the square of a number (value * value")
-                .inputType(DoubleValue.class)
+                .inputType(Double.class)
                 .build();
 
         return chatClient.prompt(text)

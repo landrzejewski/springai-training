@@ -10,6 +10,8 @@ import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.jdbc.JdbcSessionRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import pl.training.springai.exercises.advisor.PiiMaskingAdvisor;
+import pl.training.springai.exercises.advisor.UsageAdvisor;
 
 @Configuration
 public class AppConfig {
@@ -22,7 +24,9 @@ public class AppConfig {
                         SessionAdvisors.builder(sessionService)
                                 .memory(config -> config.eventFilter(EventFilter.lastN(10)))
                                 .build()
-
+                                .getFirst(),
+                        new PiiMaskingAdvisor(),
+                        new UsageAdvisor()
                 )
                 .build();
     }
