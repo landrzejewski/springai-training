@@ -2,6 +2,7 @@ package pl.training.springai.controller;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.ChatOptions;
@@ -21,8 +22,11 @@ import pl.training.springai.model.Book;
 import pl.training.springai.model.PromptRequest;
 import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 public class ChatController {
@@ -204,6 +208,44 @@ public class ChatController {
                         new TimestampAdvisor()
                 )
                 .stream()
+                .content();
+    }
+
+    private final List<Message> messages = Collections.synchronizedList(new ArrayList<>());;
+
+    @PostMapping("chat-with-conversation")
+    public Flux<String> chatWithConversation(@RequestBody PromptRequest promptRequest) {
+        var summary = getMessagesSummary();
+        System.out.println("******************************************");
+        System.out.printf(summary);
+        System.out.println("\u005cn******************************************");
+        messages.add(new UserMessage(promptRequest.userPromptText()));
+        return chatClient
+                .prompt()
+                .system(summary)
+                .user(promptRequest.userPromptText())
+                .stream()
+                .content();
+    }
+
+    private String getMessagesSummary() {
+        var text = messages.stream()
+                .map(Message::getText)
+                .collect(Collectors.joining());
+        System.out.println("Text: " + text);
+        if (text.isBlank()) {
+            return "-";
+        }
+        return chatClient
+                .prompt()
+                .user(spec -> spec
+                        .text("""
+                                Summarize only the information explicitly stated in the source text, without adding
+                                any external details or interpretations. Present the most important facts in no more than 10 concise
+                                sentences. Source text: {text}""")
+                        .param("text", text)
+                )
+                .call()
                 .content();
     }
 

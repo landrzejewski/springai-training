@@ -90,3 +90,41 @@ Content-Type: application/json
 POST http://localhost:8080/chat-with-advisors
 
 Say hello in one short sentence.
+
+###
+
+POST http://localhost:8080/chat-with-conversation
+Accept: application/stream+json
+Content-Type: application/json
+
+{
+  "userPromptText": "My name is Luc"
+}
+
+###
+
+POST http://localhost:8080/chat-with-conversation
+Accept: application/stream+json
+Content-Type: application/json
+
+{
+  "userPromptText": "What is my name?"
+}
+
+### Ćwiczenie 1: analiza pojedynczego zgłoszenia
+
+POST http://localhost:8080/ticket-analysis?language=pl
+Content-Type: text/plain
+
+Paczka przyszła zniszczona, chcę zwrotu pieniędzy!
+
+### Ćwiczenie 1: analiza wsadowa
+
+POST http://localhost:8080/ticket-analysis/batch?language=pl
+Content-Type: application/json
+
+[
+  "Paczka przyszła zniszczona, chcę zwrotu pieniędzy!",
+  "Świetny produkt, polecam!",
+  "Dzień dobry, gdzie mogę pobrać fakturę do zamówienia 1234?"
+]
