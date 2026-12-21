@@ -1,0 +1,92 @@
+POST http://localhost:8080/chat
+
+Czym jest spring ai?
+
+###
+
+POST http://localhost:8080/chat-with-streaming
+Accept: application/stream+json
+
+Czym jest spring ai?
+
+###
+
+POST http://localhost:8080/chat-with-parametrized-prompts
+Accept: application/stream+json
+
+AI
+
+###
+
+POST http://localhost:8080/chat-with-roles-and-external-template?language=python
+Accept: application/stream+json
+
+How to start Spring container?
+
+###
+
+POST http://localhost:8080/chat-with-data-extracting-prompt
+Accept: application/json
+
+Extract the key information from the following text delimited by triple backticks and format it in JSON.\u005cn Text : ```Emily Thompson booked a flight on October 10, 2024. She will be flying from New York (JFK) to Los Angeles (LAX) on flight number AA123.The departure time is 8:00 AM, and the arrival time is 11:30 AM. She has a carry-on bag and a checked bag. Her ticket price was $450.00, and she will be seated in 14A.```
+
+###
+
+POST http://localhost:8080/chat-with-structured-response
+Accept: application/json
+
+Give me information about the best fantasy book
+
+###
+
+POST http://localhost:8080/chat-with-structured-list-response
+Accept: application/json
+
+Give me information about five the best fantasy books
+
+###
+
+###
+
+POST http://localhost:8080/chat-with-structured-map-response
+Accept: application/json
+
+Give me information about the best fantasy books (title and author)
+
+###
+
+POST http://localhost:8080/zero-shot
+Accept: application/stream+json
+
+The item arrived on schedule, but it was broken and didn't function properly. What is the sentiment of this sentence?
+
+###
+
+POST http://localhost:8080/few-shot
+Accept: application/stream+json
+
+The item arrived on schedule, but it was broken and didn't function properly. What is the sentiment of this sentence?
+
+###
+
+POST http://localhost:8080/multi-step
+Accept: application/stream+json
+
+At a summer art camp, each of the 15 young artists receives 3 paintbrushes to use for their projects. The brushes are neatly organized by the instructors before the first day of camp. The instructors want to make sure they've prepared enough paintbrushes for everyone. How many paintbrushes are there in total for all the students?
+
+###
+
+POST http://localhost:8080/travel-assistant
+Accept: application/stream+json
+Content-Type: application/json
+
+{
+  "userPromptText": "Plan a 7-day family holiday in Turkey. Recommend 2-3 regions and, for each, 2 family-friendly hotels with a short justification.",
+  "context": "Family of 4: two adults and two children aged 6 and 10. Travelling from Warsaw, 12-19 July 2026. Accommodation budget: about 12,000 PLN for the whole stay. Preferences: all-inclusive, sandy beach with a shallow entry to the sea, pool and kids' club, airport transfer under 1 hour. We would like 1-2 day trips to cultural or historical sites. Avoid party resorts and nightlife areas."
+}
+
+###
+
+POST http://localhost:8080/chat-with-advisors
+
+Say hello in one short sentence.
