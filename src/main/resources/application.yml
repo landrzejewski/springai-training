@@ -17,10 +17,19 @@ spring:
       repository:
         jdbc:
           initialize-schema: always
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            mcp-search:
+              url: https://mcp-search.klasawchmurze.pl
+              #endpoint: /mcp
   datasource:
     url: jdbc:postgresql://localhost:5432/training
     username: admin
     password: admin
+mcp-token: ${MCP_TOKEN}
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG
+    io.modelcontextprotocol: DEBUG

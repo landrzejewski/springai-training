@@ -152,7 +152,7 @@ POST http://localhost:8080/text-to-speech
 Content-Type: application/json
 
 {
-  "userPromptText": "Pszczoła latała koło ula"
+  "userPromptText": "Spring AI is great"
 }
 
 ###
@@ -177,6 +177,13 @@ Content-Type: application/json
 {
   "userPromptText": "Can you explain what you see in the following image"
 }
+
+###
+
+POST http://localhost:8080/mcp-client
+Accept: application/stream+json
+
+Jaki jest aktualny kurs eur/pln według NBP
 
 ### Ćwiczenie 1: analiza pojedynczego zgłoszenia
 
