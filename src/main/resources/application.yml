@@ -9,7 +9,10 @@ spring:
         model: qwen3.8-27b
         temperature: 1
         max-completion-tokens: 4096
-        reasoning-effort: none
+        #reasoning-effort: none
+      audio:
+        transcription:
+          model: whisper-large-v3
     session:
       repository:
         jdbc:

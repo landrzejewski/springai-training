@@ -39,10 +39,15 @@ public class AudioController {
         // var voice = OpenAiAudioApi.SpeechRequest.Voice.ALLOY;
         // var format = OpenAiAudioApi.SpeechRequest.AudioResponseFormat.MP3;
         var options = TextToSpeechOptions.builder()
-                .model("tts-1-hd")
-                .voice("alloy")
-//                .model("tts-qwen3")
-//                .voice("l-understated-1")
+          //      .model("tts-1-hd")
+          //      .voice("alloy")
+
+                .model("tts-qwen3")
+                .voice("l-understated-1")
+
+                //.model("tts-pl")
+
+                //.model("tts-chatterbox")
                 .format("mp3")
                 .speed(1.0)
                 .build();
@@ -56,14 +61,13 @@ public class AudioController {
                 .body(bytes);
     }
 
-    @Value("classpath:audio.mp3")
+    @Value("classpath:audio-2.mp3")
     private Resource audio;
 
     @PostMapping("audio-transcription")
     public String audioTranscription() {
         var prompt = new AudioTranscriptionPrompt(audio);
-        return transcriptionModel
-                .call(prompt)
+        return transcriptionModel.call(prompt)
                 .getResult()
                 .getOutput();
     }

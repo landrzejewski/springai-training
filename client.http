@@ -152,7 +152,7 @@ POST http://localhost:8080/text-to-speech
 Content-Type: application/json
 
 {
-  "userPromptText": "Spring AI is great"
+  "userPromptText": "Pszczoła latała koło ula"
 }
 
 ###
