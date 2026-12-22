@@ -20,7 +20,7 @@ public class TimestampAdvisor implements CallAdvisor, StreamAdvisor {
     public ChatClientResponse adviseCall(ChatClientRequest chatClientRequest, CallAdvisorChain callAdvisorChain) {
         var response = callAdvisorChain.nextCall(chatClientRequest);
         var originalText = response.chatResponse().getResult().getOutput().getText();
-        var modifiedText = originalText + "\nResponse timestamp: " + Instant.now();
+        var modifiedText = originalText + "\n Response timestamp: " + Instant.now();
         var assistantMessage = new AssistantMessage(modifiedText);
         var newResponse = ChatResponse.builder()
                 .generations(List.of(new Generation(assistantMessage)))
@@ -31,10 +31,10 @@ public class TimestampAdvisor implements CallAdvisor, StreamAdvisor {
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest chatClientRequest, StreamAdvisorChain streamAdvisorChain) {
         return streamAdvisorChain.nextStream(chatClientRequest)
-                .concatWith(Flux.defer(() -> Flux.just(timestampFragment())));
+                .concatWith(Flux.defer(() -> Flux.just(timestampChunk())));
     }
 
-    private ChatClientResponse timestampFragment() {
+    private ChatClientResponse timestampChunk() {
         var assistantMessage = new AssistantMessage("\nResponse timestamp: " + Instant.now());
         return ChatClientResponse.builder()
                 .chatResponse(ChatResponse.builder()
@@ -45,7 +45,7 @@ public class TimestampAdvisor implements CallAdvisor, StreamAdvisor {
 
     @Override
     public String getName() {
-        return getClass().getSimpleName();
+        return TimestampAdvisor.class.getSimpleName();
     }
 
     @Override

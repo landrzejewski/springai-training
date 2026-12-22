@@ -5,11 +5,11 @@ import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.chat.prompt.SystemPromptTemplate;
 import org.springframework.ai.converter.MapOutputConverter;
+import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,9 +34,11 @@ import java.util.stream.Collectors;
 public class ChatController {
 
     private final ChatClient chatClient;
+    private final SessionService sessionService;
 
-    public ChatController(ChatClient chatClient) {
+    public ChatController(ChatClient chatClient, SessionService sessionService) {
         this.chatClient = chatClient;
+        this.sessionService = sessionService;
     }
 
     @PostMapping("chat")
@@ -46,24 +48,22 @@ public class ChatController {
                 .content();
     }
 
-    @PostMapping("chat-with-streaming")
+    @PostMapping("chat-with-straming")
     public Flux<String> chatWithStreaming(@RequestBody String text) {
         return chatClient.prompt(text)
                 .stream()
-                .content()
-                .map(String::toUpperCase);
+                .content();
     }
 
-    @PostMapping("chat-with-parametrized-prompts")
-    public Flux<String> chatWithParametrizedPrompts(@RequestBody String topic) {
+    @PostMapping("chat-with-parametrized-prompt")
+    public Flux<String> chatWithParametrizedPrompt(@RequestBody String topic) {
         return chatClient.prompt()
                 .user(spec -> spec
-                        .text("Tell me a joke about {topic}")
+                        .text("Tell me a joke abot {topic}")
                         .param("topic", topic)
                 )
                 .stream()
-                .content()
-                .map(String::toUpperCase);
+                .content();
     }
 
     @Value("classpath:prompts/programmer-assistant.st")
@@ -72,21 +72,21 @@ public class ChatController {
     @PostMapping("chat-with-roles-and-external-template")
     public Flux<String> chatWithRolesAndExternalTemplate(
             @RequestBody String text,
-            @RequestParam(defaultValue = "java") String language) {
+            @RequestParam(defaultValue = "java") String programmingLanguage) {
+
         var userMessage = new UserMessage(text);
 
-        Map<String, Object> params = Map.of("programming_language", language);
-        var systemPromptTemplate = new SystemPromptTemplate(systemTemplateText);
-        var systemMessage = systemPromptTemplate.createMessage(params);
+        Map<String, Object> params = Map.of("programming_language", programmingLanguage);
+        var systemMessageTemplate = new SystemPromptTemplate(systemTemplateText);
+        var systemMessage = systemMessageTemplate.createMessage(params);
 
         var prompt = new Prompt(systemMessage, userMessage);
 
         return chatClient.prompt(prompt)
-                .options(ChatOptions.builder()
-                        .temperature(0.1)
-                        .maxTokens(1024)
-                        .model("gemma-4-31b")
-                )
+//                .options(ChatOptions.builder()
+//                        .temperature(0.1)
+//                        .maxTokens(1024)
+//                )
                 .stream()
                 .content();
     }
@@ -109,7 +109,7 @@ public class ChatController {
     public List<Book> chatWithStructuredListResponse(@RequestBody String text) {
         return chatClient.prompt(text)
                 .call()
-                .entity(new ParameterizedTypeReference<List<Book>>() {});
+                .entity(new ParameterizedTypeReference<>() {});
     }
 
     @PostMapping("chat-with-structured-map-response")
@@ -220,7 +220,7 @@ public class ChatController {
         var summary = getMessagesSummary();
         System.out.println("******************************************");
         System.out.printf(summary);
-        System.out.println("\u005cn******************************************");
+        System.out.println("\n******************************************");
         messages.add(new UserMessage(promptRequest.userPromptText()));
         return chatClient
                 .prompt()
@@ -252,26 +252,32 @@ public class ChatController {
     }
 
     @PostMapping("chat-with-conversation/{id}")
-    public Flux<String> chatWithStreaming(@RequestBody String text, @PathVariable String id) {
-        return chatClient.prompt(text)
+    public Flux<String> chatWithConversationId(
+            @RequestBody PromptRequest promptRequest,
+            @PathVariable String id) {
+        return chatClient.prompt()
+                .user(promptRequest.userPromptText())
                 .advisors(SessionAdvisors.session(id))
                 .stream()
                 .content();
     }
 
-    private static final String DEFAULT_SESSION_ID = "default";
+    @DeleteMapping("chat-with-conversation/{id}")
+    public void deleteChatConversation(@PathVariable String id) {
+        sessionService.delete(id);
+    }
 
     @PostMapping("chat-with-tools")
-    public Flux<String> chatWithTools(@RequestBody String text) {
+    public Flux<String> chatWithTools(@RequestBody PromptRequest promptRequest) {
         var callbacks = FunctionToolCallback.builder("power", new Power())
-                .description("Calculates the square of a number (value * value")
-                .inputType(Double.class)
+                .description("Calculates the square of a number (value * value)")
+                .inputType(DoubleValue.class)
                 .build();
 
-        return chatClient.prompt(text)
+        return chatClient.prompt(promptRequest.userPromptText())
+               // .advisors(SimpleLoggerAdvisor.builder().build())
                 .tools(new DateTime(), callbacks)
                 .toolContext(Map.of("userId", "123"))
-                .advisors(SessionAdvisors.session(DEFAULT_SESSION_ID))
                 .stream()
                 .content();
     }

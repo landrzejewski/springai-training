@@ -1,24 +1,39 @@
 spring:
   ai:
+    ollama:
+      chat:
+        model: qwen3:0.6b
+      init:
+        pull-model-strategy: when_missing
+        max-retries: 3
+        chat:
+          # sedzia bezpieczenstwa dla SafetyAdvisor i ModerationModel (pl.training.moderation)
+          additional-models:
+            - speakleash/bielik-11b-v2.3-instruct:Q4_K_M
+      embedding:
+        model: bge-m3
     openai:
-      #api-key: ${OPENAI_KEY}
-      api-key: ${LOCAL_KEY}
       base-url: https://ai.klasawchmurze.pl
+      api-key: ${API_KEY}
+      #api-key: ${OPENAI_KEY}
       chat:
         #model: gpt-4.1
         model: qwen3.8-27b
-        temperature: 1
-        max-completion-tokens: 4096
+        max-tokens: 4096
+        temperature: 0.1
         #reasoning-effort: none
-      audio:
-        transcription:
-          model: whisper-large-v3
+        # Ćwiczenie 2: zużycie tokenów w trybie stream (odpowiednik stream-usage z wcześniejszych wersji)
+        stream-options:
+          include-usage: true
       embedding:
         model: embed-bge-m3
     session:
       repository:
         jdbc:
           initialize-schema: always
+    vectorstore:
+      pgvector:
+        initialize-schema: true
     mcp:
       client:
 #        stdio:
@@ -28,18 +43,66 @@ spring:
 #            mcp-server:
 #              url: http://localhost:8090
 #              endpoint: /mcp
-            mcp-search:
-              url: https://mcp-search.klasawchmurze.pl
-              #endpoint: /mcp
-    vectorstore:
-      pgvector:
-        initialize-schema: true
+#            mcp-search:
+#              url: https://mcp-search.klasawchmurze.pl
+#              endpoint: /mcp
   datasource:
     url: jdbc:postgresql://localhost:5432/training
     username: admin
     password: admin
-mcp-token: ${MCP_TOKEN}
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG
     io.modelcontextprotocol: DEBUG
+    org.springframework.ai.model.tool: DEBUG     # "Executing tool call: findBook" (DefaultToolCallingManager)
+    org.springframework.ai.tool.method: DEBUG    # "Starting/Successful execution of tool: …" (MethodToolCallback)
+
+# OPENAI_LOG=debug ./mvnw spring-boot:run
+mcp-token: ${MCP_TOKEN}
+
+# Ćwiczenie 9: token do serwera MCP biblioteki (McpLibraryClientConfig) - musi być równy library.mcp.token serwera
+mcp-library:
+  connection-name: library
+  token: ${MCP_LIBRARY_TOKEN:library-dev-token}
+
+# Model decyzyjny (Jev-style) w lokalnej Ollamie >= 0.35, endpoint /v1/systemone (pl.training.springai.decision)
+# ollama pull d1-omni:600m   (alternatywy: nimble, tev1, tev1:0.8b)
+decision:
+  model: d1-omni:600m
+
+# Ćwiczenie 8: Actuator - /actuator/metrics/safety.events
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
+---
+# Ćwiczenie 9: połączenie z serwerem biblioteki przez Streamable HTTP
+# serwer: java -jar mcp-server/target/mcp-server.jar --spring.profiles.active=http
+# klient: ./mvnw spring-boot:run -Dspring-boot.run.profiles=mcp-library
+spring:
+  config:
+    activate:
+      on-profile: mcp-library
+  ai:
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            library:
+              url: http://localhost:8090
+              endpoint: /mcp
+
+---
+# Ćwiczenie 9: to samo połączenie przez stdio - klient sam uruchamia proces serwera (popraw "command" na ścieżkę do java 25,
+# jeśli "java" z PATH jest starsza). Najpierw: ./mvnw -f mcp-server package
+spring:
+  config:
+    activate:
+      on-profile: mcp-library-stdio
+  ai:
+    mcp:
+      client:
+        stdio:
+          servers-configuration: classpath:mcp-library-servers.json

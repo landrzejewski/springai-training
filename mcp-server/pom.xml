@@ -7,13 +7,18 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.1</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
     <groupId>pl.training</groupId>
     <artifactId>mcp-server</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>25</java.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+    </properties>
 
     <build>
         <finalName>mcp-server</finalName>
@@ -36,11 +41,6 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-
-    <properties>
-        <java.version>25</java.version>
-        <spring-ai.version>2.1.1</spring-ai.version>
-    </properties>
 
     <dependencies>
         <dependency>

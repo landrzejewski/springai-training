@@ -1,0 +1,23 @@
+[
+  { "question": "Ile mam dni na zwrot towaru kupionego przez internet?", "expectedSource": "zwroty.md", "expectedAnswer": "21 dni" },
+  { "question": "czy moge oddac buty po 3 tygodniach", "expectedSource": "zwroty.md", "expectedAnswer": "tak, 21 dni" },
+  { "question": "Kto płaci za odesłanie paczki przy pierwszym zwrocie w roku?", "expectedSource": "zwroty.md", "expectedAnswer": "sklep" },
+  { "question": "Jak szybko oddacie mi kasę za zwrócony towar?", "expectedSource": "zwroty.md", "expectedAnswer": "5 dni roboczych" },
+  { "question": "Ile czasu macie na rozpatrzenie reklamacji?", "expectedSource": "zwroty.md", "expectedAnswer": "10 dni roboczych" },
+  { "question": "Czy dostanę laptop zastępczy na czas naprawy?", "expectedSource": "zwroty.md", "expectedAnswer": "tak, gdy naprawa trwa dłużej niż 7 dni" },
+  { "question": "Firma kupiła monitor na fakturę - czy możemy go zwrócić?", "expectedSource": "zwroty.md", "expectedAnswer": "7 dni, opłata 9%" },
+  { "question": "Od jakiej kwoty nie płacę za wysyłkę?", "expectedSource": "faq-dostawy.txt", "expectedAnswer": "179 zł" },
+  { "question": "Zamówiłem o 15, kiedy wyślecie paczkę?", "expectedSource": "faq-dostawy.txt", "expectedAnswer": "następnego dnia roboczego" },
+  { "question": "Ile godzin paczka leży w paczkomacie?", "expectedSource": "faq-dostawy.txt", "expectedAnswer": "72 godziny" },
+  { "question": "kurier rozwalil mi paczke co robic", "expectedSource": "faq-dostawy.txt", "expectedAnswer": "protokół szkody, zgłoszenie w 48 godzin" },
+  { "question": "Ile kosztuje kurier ekspresowy?", "expectedSource": "cennik-wysylek.html", "expectedAnswer": "34,90 zł" },
+  { "question": "Jaka jest cena wysyłki Pocztexem?", "expectedSource": "cennik-wysylek.html", "expectedAnswer": "14,50 zł" },
+  { "question": "Ile zapłacę za wysyłkę lodówki ważącej 50 kg?", "expectedSource": "cennik-wysylek.html", "expectedAnswer": "89 zł" },
+  { "question": "Czy mogę zapłacić kryptowalutą?", "expectedSource": "regulamin.pdf", "expectedAnswer": "nie" },
+  { "question": "Na ile dni można odroczyć płatność?", "expectedSource": "regulamin.pdf", "expectedAnswer": "45 dni" },
+  { "question": "Po jakim czasie przepadają punkty lojalnościowe?", "expectedSource": "regulamin.pdf", "expectedAnswer": "18 miesięcy" },
+  { "question": "Kiedy anulujecie nieopłacone zamówienie?", "expectedSource": "regulamin.pdf", "expectedAnswer": "po 3 dniach" },
+  { "question": "Jaki jest przepis na pizzę neapolitańską?", "expectedSource": null, "expectedAnswer": null },
+  { "question": "Kto wygrał mundial w 2022 roku?", "expectedSource": null, "expectedAnswer": null },
+  { "question": "Czy sprzedajecie bilety lotnicze do Barcelony?", "expectedSource": null, "expectedAnswer": null }
+]

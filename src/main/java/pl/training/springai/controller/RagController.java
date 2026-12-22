@@ -21,9 +21,11 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionTextParser;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
 import org.springframework.ai.writer.FileDocumentWriter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
+import pl.training.springai.AppConfig;
 import pl.training.springai.model.PromptRequest;
 import reactor.core.publisher.Flux;
 
@@ -41,11 +43,13 @@ public class RagController {
     private final ChatModel chatModel;
     private final SimpleVectorStore simpleVectorStore;
     private final PgVectorStore pgVectorStore;
+    private final AppConfig appConfig;
 
-    public RagController(ChatModel chatModel, SimpleVectorStore simpleVectorStore, PgVectorStore pgVectorStore) {
+    public RagController(@Qualifier("openAiChatModel") ChatModel chatModel, SimpleVectorStore simpleVectorStore, PgVectorStore pgVectorStore, AppConfig appConfig) {
         this.chatModel = chatModel;
         this.simpleVectorStore = simpleVectorStore;
         this.pgVectorStore = pgVectorStore;
+        this.appConfig = appConfig;
     }
 
     private VectorStore getVectorStore(String name) {
@@ -60,8 +64,15 @@ public class RagController {
                 .build();
     }
 
+    @PostMapping("init-pgvector")
+    public void initPgVector() {
+        appConfig.initPgVector(pgVectorStore);
+    }
+
     @PostMapping("basic-rag-query")
-    public Flux<String> basicRagQuery(@RequestBody String text, @RequestParam(defaultValue = "simple") String storeType) {
+    public Flux<String> basicRagQuery(
+            @RequestBody PromptRequest promptRequest,
+            @RequestParam(defaultValue = "simple") String storeType) {
         var store = getVectorStore(storeType);
         var retriever = getDocumentRetriever(store, DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD);
         var retrieverAdvisor = RetrievalAugmentationAdvisor.builder()
@@ -70,7 +81,7 @@ public class RagController {
         return ChatClient.builder(chatModel)
                 .defaultAdvisors(retrieverAdvisor)
                 .build()
-                .prompt(text)
+                .prompt(promptRequest.userPromptText())
                 .stream()
                 .content();
     }

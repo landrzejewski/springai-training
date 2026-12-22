@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: mcp-server
   main:
     banner-mode: off
     web-application-type: none
@@ -7,12 +9,14 @@ spring:
       server:
         name: mcp-server
         #version: 1.0.0
+        #type: sync
         stdio: true
+
 logging:
   threshold:
     console: OFF
   file:
-    name: ./mcp-logs.log
+    name: ./mcp-logs
 ---
 spring:
   config:
@@ -26,10 +30,15 @@ spring:
       server:
         stdio: false
         protocol: streamable
-        modern:
+        streamable-http:
           mcp-endpoint: /mcp
 server:
   port: 8090
+# Ćwiczenie 9, krok 8: token wymagany przez BearerTokenFilter (tylko profil http).
+# Wartość domyślna jest wyłącznie dla zajęć - na produkcji tylko zmienna środowiskowa (pusty token = odrzucamy wszystko).
+library:
+  mcp:
+    token: ${MCP_LIBRARY_TOKEN:library-dev-token}
 logging:
   threshold:
     console: TRACE

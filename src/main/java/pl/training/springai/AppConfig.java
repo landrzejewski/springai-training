@@ -1,24 +1,28 @@
 package pl.training.springai;
 
+
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.mcp.customizer.McpClientCustomizer;
+import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
 import org.springframework.ai.reader.JsonReader;
 import org.springframework.ai.session.EventFilter;
-import org.springframework.ai.session.InMemorySessionRepository;
-import org.springframework.ai.session.SessionRepository;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
-import org.springframework.ai.session.jdbc.JdbcSessionRepository;
+import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.Resource;
 import pl.training.springai.exercises.advisor.PiiMaskingAdvisor;
 import pl.training.springai.exercises.advisor.UsageAdvisor;
@@ -30,48 +34,57 @@ import java.util.List;
 @Configuration
 public class AppConfig {
 
+    public static final String DEFAULT_SESSION_ID = "default";
+
     @Bean
-    public ChatClient openAiChatClient(OpenAiChatModel openAiChatModel, SessionService sessionService) {
-        //return ChatClient.create(openAiChatModel);
-        return ChatClient.builder(openAiChatModel)
-                .defaultAdvisors(
-//                        SessionAdvisors.builder(sessionService)
-//                                .memory(config -> config.eventFilter(EventFilter.lastN(10)))
-//                                .build()
-//                                .getFirst(),
-//                        new PiiMaskingAdvisor(),
-//                        new UsageAdvisor()
+    public ChatClient openAiChatClient(OpenAiChatModel chatModel, SessionService sessionService) {
+        //return ChatClient.create(chatModel);
+        return ChatClient.builder(chatModel)
+                //.defaultTools()
+                .defaultAdvisors(advisorSpec -> advisorSpec
+//                        .advisors(SessionAdvisors.builder(sessionService)
+//                                .memory(memory -> memory.eventFilter(EventFilter.lastN(10)))
+//                                .build())
+                        // Ćwiczenie 2: kolejność wynika z getOrder(), a nie z kolejności rejestracji
+                        .advisors(new PiiMaskingAdvisor(), new UsageAdvisor())
+                        // SessionMemoryAdvisor requires a session id on every request
+//                        .param(SessionMemoryAdvisor.SESSION_ID_CONTEXT_KEY, DEFAULT_SESSION_ID)
                 )
                 .build();
     }
 
-    @Bean
-    public SessionRepository sessionRepository() {
-        return InMemorySessionRepository.builder().build();
-    }
-
-    @Bean
-    public McpClientCustomizer<HttpClientStreamableHttpTransport.Builder> mcpClientCustomizer(@Value("${mcp-token}") String token) {
-        return (name, builder) -> {
-            if ("mcp-search".equalsIgnoreCase(name)) {
-                builder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + token));
-            }
-        };
-    }
+    // SessionRepository (JdbcSessionRepository) and SessionService are auto-configured
+    // by spring-ai-starter-model-session-jdbc. In-memory alternative:
+    //
+    // @Bean
+    // public SessionRepository sessionRepository() {
+    //     return InMemorySessionRepository.builder().build();
+    // }
 
     @Value("classpath:books-catalog.json")
     private Resource booksCatalog;
 
     @Bean
-    public SimpleVectorStore simpleVectorStore(OpenAiEmbeddingModel openAiEmbeddingModel) {
-        var store = SimpleVectorStore.builder(openAiEmbeddingModel).build();
-        store.add(createDocumentsWithMetadata());
+    public SimpleVectorStore simpleVectorStore(OpenAiEmbeddingModel embeddingModel) {
+        var store = SimpleVectorStore.builder(embeddingModel).build();
+        var documents = createDocumentsWithMetadata();
+        store.add(documents);
         return store;
     }
 
-    //@Autowired
+    public static final String BOOK_TYPE_FILTER = "type == 'book'";
+
+    /*
+     Ćwiczenie 6: ponowne wywołanie /init-pgvector nie dubluje książek. Usuwamy wcześniej zapisane wiersze
+     po tytułach (obejmuje to też wiersze zapisane przed dodaniem metadanej "type"), a potem dodajemy katalog od nowa.
+     */
     public void initPgVector(PgVectorStore pgVectorStore) {
         var documents = createDocumentsWithMetadata();
+        var titles = documents.stream()
+                .map(document -> document.getMetadata().get("title"))
+                .toList();
+        var filter = new FilterExpressionBuilder();
+        pgVectorStore.delete(filter.in("title", titles).build());
         pgVectorStore.add(documents);
     }
 
@@ -105,6 +118,25 @@ public class AppConfig {
                 .toList();
     }
 
+    @Bean
+    public McpClientCustomizer<HttpClientStreamableHttpTransport.Builder> mcpClientCustomizer(@Value("${mcp-token}") String token) {
+        return (name, builder) -> {
+            if ("mcp-search".equals(name)) {
+                builder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + token));
+            }
+        };
+    }
 
+    @Primary
+    @Bean
+    public EmbeddingModel embeddingModel(OllamaEmbeddingModel embeddingModel) {
+        return embeddingModel;
+    }
+
+    @Primary
+    @Bean
+    public ChatModel chatModel(OllamaChatModel chatModel) {
+        return chatModel;
+    }
 
 }

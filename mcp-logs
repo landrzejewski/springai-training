@@ -1,0 +1,86 @@
+2026-12-04T13:55:32.397+01:00  INFO 50076 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 25.0.4 with PID 50076 (/home/student/Pulpit/springai/mcp-server/target/mcp-server.jar started by student-081 in /home/student/Pulpit/springai)
+2026-12-04T13:55:32.401+01:00  INFO 50076 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T13:55:33.329+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T13:55:33.573+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T13:55:33.573+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T13:55:33.577+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T13:55:33.580+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T13:55:33.583+01:00  INFO 50076 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T13:55:33.873+01:00  INFO 50076 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.08 seconds (process running for 2.586)
+2026-12-04T13:55:33.901+01:00  INFO 50076 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - mcp-server, title=mcp-server, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T13:56:06.140+01:00  INFO 50401 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 25.0.4 with PID 50401 (/home/student/Pulpit/springai/mcp-server/target/mcp-server.jar started by student-081 in /home/student/Pulpit/springai)
+2026-12-04T13:56:06.143+01:00  INFO 50401 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T13:56:07.099+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T13:56:07.312+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T13:56:07.312+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T13:56:07.316+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T13:56:07.318+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T13:56:07.321+01:00  INFO 50401 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T13:56:07.604+01:00  INFO 50401 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.103 seconds (process running for 2.625)
+2026-12-04T13:56:07.615+01:00  INFO 50401 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - mcp-server, title=mcp-server, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T13:59:50.199+01:00  INFO 51246 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 25.0.4 with PID 51246 (/home/student/Pulpit/springai/mcp-server/target/mcp-server.jar started by student-081 in /home/student/Pulpit/springai)
+2026-12-04T13:59:50.202+01:00  INFO 51246 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T13:59:51.120+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T13:59:51.352+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T13:59:51.352+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T13:59:51.356+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T13:59:51.358+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T13:59:51.361+01:00  INFO 51246 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T13:59:51.666+01:00  INFO 51246 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.083 seconds (process running for 2.63)
+2026-12-04T13:59:51.676+01:00  INFO 51246 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - mcp-server, title=mcp-server, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:18:53.886+01:00  INFO 19407 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 26.0.2.1 with PID 19407 (/Users/lukas/Downloads/training/mcp-server/target/mcp-server.jar started by lukas in /Users/lukas/Downloads/training)
+2026-12-04T15:18:53.890+01:00  INFO 19407 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : The following 1 profile is active: "http"
+2026-12-04T15:18:54.414+01:00  INFO 19407 --- [mcp-server] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8090 (http)
+2026-12-04T15:18:54.420+01:00  INFO 19407 --- [mcp-server] [main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-04T15:18:54.420+01:00  INFO 19407 --- [mcp-server] [main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-04T15:18:54.433+01:00  INFO 19407 --- [mcp-server] [main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 503 ms
+2026-12-04T15:18:54.726+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T15:18:54.807+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 6
+2026-12-04T15:18:54.808+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T15:18:54.812+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resources: 2
+2026-12-04T15:18:54.812+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T15:18:54.814+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resource templates: 1
+2026-12-04T15:18:54.814+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T15:18:54.823+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered prompts: 2
+2026-12-04T15:18:54.823+01:00  INFO 19407 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T15:18:54.912+01:00  INFO 19407 --- [mcp-server] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8090 (http) with context path '/'
+2026-12-04T15:18:54.925+01:00  INFO 19407 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 1.336 seconds (process running for 1.573)
+2026-12-04T15:18:54.943+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-04T15:18:54.943+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-04T15:18:54.944+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-04T15:19:00.137+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-4] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-06-18, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=curl, title=null, version=1, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:19:13.249+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-2] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] searchBooks(author=null, genre=Fantasy, yearFrom=2001, yearTo=null)
+2026-12-04T15:19:13.266+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-4] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Nope)
+2026-12-04T15:19:13.282+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-6] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook(title=Sezon burz, readerName=, meta={})
+2026-12-04T15:19:13.282+01:00  WARN 19407 --- [mcp-server] [http-nio-8090-exec-6] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook: no trusted reader in _meta, falling back to the readerName argument
+2026-12-04T15:19:13.297+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-8] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook(title=Sezon burz, readerName=Model Says Kowalski, meta={readerName=Anna Nowak})
+2026-12-04T15:19:13.298+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-8] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook -> Reservation[reservationNumber=RES-1001, title=Sezon burz, readerName=Anna Nowak, reservedAt=2026-12-04T14:19:13.298164Z]
+2026-12-04T15:19:13.313+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-10] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook(title=Lux perpetua, readerName=Anna, meta={})
+2026-12-04T15:19:13.313+01:00  WARN 19407 --- [mcp-server] [http-nio-8090-exec-10] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook: no trusted reader in _meta, falling back to the readerName argument
+2026-12-04T15:24:40.229+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-4] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - library, title=library, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:26:52.494+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-8] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - library, title=library, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:28:45.054+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-4] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] searchBooks(author=null, genre=Fantasy, yearFrom=2001, yearTo=null)
+2026-12-04T15:28:48.126+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-5] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Sezon burz)
+2026-12-04T15:28:49.438+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-6] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook(title=Sezon burz, readerName=Jan Kowalski, meta={readerName=Anna Nowak})
+2026-12-04T15:28:49.438+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-6] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] reserveBook -> Reservation[reservationNumber=RES-1002, title=Sezon burz, readerName=Anna Nowak, reservedAt=2026-12-04T14:28:49.438788Z]
+2026-12-04T15:29:36.634+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-2] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - library, title=library, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:29:47.992+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-7] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] searchBooks(author=null, genre=Science Fiction, yearFrom=null, yearTo=null)
+2026-12-04T15:29:53.302+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-9] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Solaris)
+2026-12-04T15:29:53.308+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-8] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Niezwyciężony)
+2026-12-04T15:29:53.316+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-10] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Cyberiada)
+2026-12-04T15:29:53.320+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-1] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Głos Pana)
+2026-12-04T15:29:53.324+01:00  INFO 19407 --- [mcp-server] [http-nio-8090-exec-2] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Lód)
+2026-12-04T15:30:49.209+01:00  INFO 31084 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 26.0.2.1 with PID 31084 (/Users/lukas/Downloads/training/mcp-server/target/mcp-server.jar started by lukas in /Users/lukas/Downloads/training)
+2026-12-04T15:30:49.213+01:00  INFO 31084 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T15:30:50.182+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T15:30:50.328+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 6
+2026-12-04T15:30:50.329+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T15:30:50.336+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resources: 2
+2026-12-04T15:30:50.337+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T15:30:50.341+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resource templates: 1
+2026-12-04T15:30:50.341+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T15:30:50.348+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered prompts: 2
+2026-12-04T15:30:50.349+01:00  INFO 31084 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T15:30:50.574+01:00  INFO 31084 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-06-18, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=t, title=null, version=1, description=null, icons=null, websiteUrl=null]
+2026-12-04T15:30:50.604+01:00  INFO 31084 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.183 seconds (process running for 2.858)
+2026-12-04T15:30:50.612+01:00  INFO 31084 --- [mcp-server] [boundedElastic-1] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Solaris)

@@ -1,0 +1,242 @@
+[
+  {
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "genre": "Programming",
+    "year": 2008,
+    "description": "A handbook of agile software craftsmanship. Covers principles, patterns, and practices of writing clean code. Explains how to write code that is easy to read, understand, and maintain. Essential reading for any software developer who wants to improve their coding skills.",
+    "copies": 2
+  },
+  {
+    "title": "Design Patterns: Elements of Reusable Object-Oriented Software",
+    "author": "Gang of Four",
+    "genre": "Programming",
+    "year": 1994,
+    "description": "The classic book on software design patterns. Describes 23 design patterns that solve common software design problems. Covers creational, structural, and behavioral patterns. A foundational text for object-oriented programming.",
+    "copies": 1
+  },
+  {
+    "title": "The Pragmatic Programmer",
+    "author": "David Thomas, Andrew Hunt",
+    "genre": "Programming",
+    "year": 2019,
+    "description": "A guide to becoming a better programmer. Covers topics from personal responsibility and career development to architectural techniques. Includes practical advice on tools, automation, and coding practices. Updated 20th anniversary edition.",
+    "copies": 3
+  },
+  {
+    "title": "Effective Java",
+    "author": "Joshua Bloch",
+    "genre": "Programming",
+    "year": 2018,
+    "description": "Best practices for the Java platform. Contains 90 items covering creating and destroying objects, methods common to all objects, classes and interfaces, generics, enums, lambdas, and streams. Third edition covers Java 9.",
+    "copies": 0
+  },
+  {
+    "title": "Domain-Driven Design",
+    "author": "Eric Evans",
+    "genre": "Architecture",
+    "year": 2003,
+    "description": "Tackling complexity in the heart of software. Introduces strategic and tactical patterns for building domain models. Covers bounded contexts, ubiquitous language, aggregates, and repositories. Essential for building complex business applications.",
+    "copies": 1
+  },
+  {
+    "title": "Building Microservices",
+    "author": "Sam Newman",
+    "genre": "Architecture",
+    "year": 2021,
+    "description": "Designing fine-grained systems. Covers microservice architecture patterns, deployment, testing, and monitoring. Discusses service decomposition, communication patterns, and data management. Second edition with updated best practices.",
+    "copies": 2
+  },
+  {
+    "title": "The Phoenix Project",
+    "author": "Gene Kim",
+    "genre": "DevOps",
+    "year": 2013,
+    "description": "A novel about IT, DevOps, and helping your business win. Follows an IT manager tasked with saving a critical project. Introduces the Three Ways of DevOps through storytelling. Makes complex DevOps concepts accessible.",
+    "copies": 1
+  },
+  {
+    "title": "Accelerate",
+    "author": "Nicole Forsgren, Jez Humble, Gene Kim",
+    "genre": "DevOps",
+    "year": 2018,
+    "description": "The science of lean software and DevOps. Based on four years of research with thousands of teams. Identifies key capabilities that drive software delivery performance. Provides evidence-based guidance for improving technology organizations.",
+    "copies": 2
+  },
+  {
+    "title": "Microservices Patterns",
+    "author": "Chris Richardson",
+    "genre": "Architecture",
+    "year": 2018,
+    "description": "With examples in Java. Catalog of patterns for decomposing applications into microservices, managing distributed data with sagas, event sourcing and CQRS, querying with API composition, and deploying and testing microservices.",
+    "copies": 0
+  },
+  {
+    "title": "Monolith to Microservices",
+    "author": "Sam Newman",
+    "genre": "Architecture",
+    "year": 2019,
+    "description": "Evolutionary patterns to transform your monolith. Shows how to migrate an existing system to microservices step by step: strangler fig, branch by abstraction, splitting the database, and deciding when not to use microservices at all.",
+    "copies": 1
+  },
+  {
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "genre": "Architecture",
+    "year": 2017,
+    "description": "The big ideas behind reliable, scalable and maintainable systems. Explains replication, partitioning, transactions, consistency and consensus in distributed databases, and batch and stream processing.",
+    "copies": 2
+  },
+  {
+    "title": "Release It!",
+    "author": "Michael T. Nygard",
+    "genre": "DevOps",
+    "year": 2018,
+    "description": "Design and deploy production-ready software. Stability patterns such as circuit breakers, bulkheads and timeouts, anti-patterns that cause outages in distributed systems, and practices for operating software in production.",
+    "copies": 1
+  },
+  {
+    "title": "Refactoring",
+    "author": "Martin Fowler",
+    "genre": "Programming",
+    "year": 2018,
+    "description": "Improving the design of existing code. A catalog of refactorings with step-by-step mechanics, code smells that signal when to refactor, and the role of tests in changing code safely. Second edition with JavaScript examples.",
+    "copies": 3
+  },
+  {
+    "title": "Solaris",
+    "author": "Stanisław Lem",
+    "genre": "Science Fiction",
+    "year": 1961,
+    "description": "Scientists on a research station orbiting a distant planet try to understand its living ocean, a vast alien intelligence that confronts them with materialized memories. A philosophical novel about the limits of human understanding and contact with the truly alien.",
+    "copies": 3
+  },
+  {
+    "title": "Cyberiada",
+    "author": "Stanisław Lem",
+    "genre": "Science Fiction",
+    "year": 1965,
+    "description": "Humorous stories about Trurl and Klapaucius, two constructor robots who build fantastic machines, including a machine that can create anything starting with the letter N and an electronic poet. Satire on science, technology and human nature.",
+    "copies": 1
+  },
+  {
+    "title": "Niezwyciężony",
+    "author": "Stanisław Lem",
+    "genre": "Science Fiction",
+    "year": 1964,
+    "description": "The crew of the spaceship Invincible searches for a lost sister ship on a desert planet and discovers swarms of tiny machines shaped by mechanical evolution. A novel about necroevolution, swarm intelligence and the limits of human power.",
+    "copies": 0
+  },
+  {
+    "title": "Głos Pana",
+    "author": "Stanisław Lem",
+    "genre": "Science Fiction",
+    "year": 1968,
+    "description": "Scientists in a secret government project try to decode a neutrino signal from space. A mathematician narrates the attempt to understand a message from an alien civilization, raising questions about science, politics and the arms race.",
+    "copies": 2
+  },
+  {
+    "title": "Ostatnie życzenie",
+    "author": "Andrzej Sapkowski",
+    "genre": "Fantasy",
+    "year": 1993,
+    "description": "Short stories introducing Geralt of Rivia, a monster-hunting witcher, retelling and subverting classic fairy tales. Moral dilemmas, dark humor and political intrigue in a Slavic-inspired fantasy world.",
+    "copies": 4
+  },
+  {
+    "title": "Miecz przeznaczenia",
+    "author": "Andrzej Sapkowski",
+    "genre": "Fantasy",
+    "year": 1992,
+    "description": "The second collection of witcher stories. Geralt meets the sorceress Yennefer again, hunts a dragon and encounters Ciri, the child of destiny. Stories about fate, love and the place of witchers in a changing world.",
+    "copies": 2
+  },
+  {
+    "title": "Krew elfów",
+    "author": "Andrzej Sapkowski",
+    "genre": "Fantasy",
+    "year": 1994,
+    "description": "The first novel of the witcher saga. Geralt trains young Ciri in the witcher keep Kaer Morhen while kings plot war and elven rebels fight humans. Epic fantasy about prejudice, war and destiny.",
+    "copies": 0
+  },
+  {
+    "title": "Bieguni",
+    "author": "Olga Tokarczuk",
+    "genre": "Literary Fiction",
+    "year": 2007,
+    "description": "Flights. A fragmented novel of short stories and essays about travel, movement and the human body. Explores nomadic life, airports, anatomy and the restless desire to keep moving. Winner of the International Booker Prize.",
+    "copies": 2
+  },
+  {
+    "title": "Księgi Jakubowe",
+    "author": "Olga Tokarczuk",
+    "genre": "Historical Fiction",
+    "year": 2014,
+    "description": "The Books of Jacob. Epic historical novel about Jacob Frank, an 18th century religious leader who led his followers across Poland and Europe through conversions to Islam and Catholicism. A panorama of the Polish-Lithuanian Commonwealth.",
+    "copies": 1
+  },
+  {
+    "title": "Empuzjon",
+    "author": "Olga Tokarczuk",
+    "genre": "Horror",
+    "year": 2022,
+    "description": "The Empusium. A health resort horror story set in 1913 in a tuberculosis sanatorium in Silesia. A young patient observes misogynistic conversations of men while strange forces gather in the surrounding forest. Gothic and feminist.",
+    "copies": 3
+  },
+  {
+    "title": "Rok 1984",
+    "author": "George Orwell",
+    "genre": "Dystopia",
+    "year": 1949,
+    "description": "Nineteen Eighty-Four. Winston Smith lives under the totalitarian regime of Big Brother, where the Party controls history, language and thought through surveillance and propaganda. A classic dystopian novel about freedom and truth.",
+    "copies": 5
+  },
+  {
+    "title": "Folwark zwierzęcy",
+    "author": "George Orwell",
+    "genre": "Satire",
+    "year": 1945,
+    "description": "Animal Farm. Farm animals overthrow their human owner to create an equal society, but the pigs gradually seize power and become tyrants. An allegorical political satire of revolution and totalitarianism.",
+    "copies": 2
+  },
+  {
+    "title": "Lód",
+    "author": "Jacek Dukaj",
+    "genre": "Science Fiction",
+    "year": 2007,
+    "description": "Ice. Alternate history novel in which the Tunguska event froze Eastern Europe and Poland remains under Russian rule in 1924. A mathematician travels on the Trans-Siberian railway to find his father. Philosophy, logic and steampunk.",
+    "copies": 1
+  },
+  {
+    "title": "Król",
+    "author": "Szczepan Twardoch",
+    "genre": "Crime",
+    "year": 2016,
+    "description": "The King of Warsaw. Gangster novel set in Warsaw in 1937. A Jewish boxer becomes the right hand of a crime boss amid political violence, fascist movements and the approaching war. Brutal noir crime story.",
+    "copies": 2
+  },
+  {
+    "title": "Cudze słowa",
+    "author": "Wit Szostak",
+    "genre": "Literary Fiction",
+    "year": 2023,
+    "description": "A novel about two brothers and language. After his brother's death the narrator reconstructs his life from words, notebooks and memories, asking whether we can ever truly know another person.",
+    "copies": 1
+  },
+  {
+    "title": "Lux perpetua",
+    "author": "Andrzej Sapkowski",
+    "genre": "Fantasy",
+    "year": 2006,
+    "description": "The final volume of the Hussite trilogy. Reynevan of Bielawa is caught up in the Hussite wars in Silesia, among magic, conspiracies and battles.",
+    "copies": 0
+  },
+  {
+    "title": "Sezon burz",
+    "author": "Andrzej Sapkowski",
+    "genre": "Fantasy",
+    "year": 2013,
+    "description": "A standalone Witcher novel set between the stories of The Last Wish. Geralt loses his swords and gets entangled in the intrigues of the sorcerers of Kerack.",
+    "copies": 2
+  }
+]

@@ -1,0 +1,37 @@
+2026-12-04T14:06:48.011+01:00  INFO 51913 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer using Java 25.0.4 with PID 51913 (/home/student/Pulpit/springai/mcp-server/target/classes started by student-081 in /home/student/Pulpit/springai/mcp-server)
+2026-12-04T14:06:48.014+01:00  INFO 51913 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-04T14:06:48.813+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T14:06:49.014+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T14:06:49.015+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T14:06:49.018+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T14:06:49.020+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T14:06:49.022+01:00  INFO 51913 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T14:06:49.262+01:00  INFO 51913 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 1.76 seconds (process running for 2.372)
+2026-12-04T14:07:11.779+01:00  INFO 52099 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer using Java 25.0.4 with PID 52099 (/home/student/Pulpit/springai/mcp-server/target/classes started by student-081 in /home/student/Pulpit/springai/mcp-server)
+2026-12-04T14:07:11.782+01:00  INFO 52099 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : The following 1 profile is active: "http"
+2026-12-04T14:07:12.707+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T14:07:12.899+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T14:07:12.900+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T14:07:12.903+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T14:07:12.905+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T14:07:12.907+01:00  INFO 52099 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T14:07:13.207+01:00  INFO 52099 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 1.948 seconds (process running for 2.547)
+2026-12-04T14:08:52.565+01:00  INFO 52391 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer using Java 25.0.4 with PID 52391 (/home/student/Pulpit/springai/mcp-server/target/classes started by student-081 in /home/student/Pulpit/springai/mcp-server)
+2026-12-04T14:08:52.568+01:00  INFO 52391 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : The following 1 profile is active: "http"
+2026-12-04T14:08:53.685+01:00  INFO 52391 --- [mcp-server] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8090 (http)
+2026-12-04T14:08:53.701+01:00  INFO 52391 --- [mcp-server] [main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-04T14:08:53.702+01:00  INFO 52391 --- [mcp-server] [main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-04T14:08:53.753+01:00  INFO 52391 --- [mcp-server] [main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1135 ms
+2026-12-04T14:08:54.124+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-04T14:08:54.310+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 3
+2026-12-04T14:08:54.310+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-04T14:08:54.313+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-04T14:08:54.315+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-04T14:08:54.317+01:00  INFO 52391 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-04T14:08:54.510+01:00  INFO 52391 --- [mcp-server] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8090 (http) with context path '/'
+2026-12-04T14:08:54.517+01:00  INFO 52391 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.522 seconds (process running for 3.202)
+2026-12-04T14:10:53.634+01:00  INFO 52391 --- [mcp-server] [http-nio-8090-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-04T14:10:53.635+01:00  INFO 52391 --- [mcp-server] [http-nio-8090-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-04T14:10:53.637+01:00  INFO 52391 --- [mcp-server] [http-nio-8090-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-04T14:10:53.747+01:00  INFO 52391 --- [mcp-server] [http-nio-8090-exec-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - mcp-server, title=mcp-server, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-04T14:11:35.096+01:00  INFO 52391 --- [mcp-server] [SpringApplicationShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
