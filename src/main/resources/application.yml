@@ -13,6 +13,8 @@ spring:
       audio:
         transcription:
           model: whisper-large-v3
+      embedding:
+        model: embed-bge-m3
     session:
       repository:
         jdbc:

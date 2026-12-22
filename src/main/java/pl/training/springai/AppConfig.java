@@ -60,9 +60,10 @@ public class AppConfig {
     @Value("classpath:books-catalog.json")
     private Resource booksCatalog;
 
+    @Bean
     public SimpleVectorStore simpleVectorStore(OpenAiEmbeddingModel openAiEmbeddingModel) {
         var store = SimpleVectorStore.builder(openAiEmbeddingModel).build();
-
+        store.add(createDocumentsWithMetadata());
         return store;
     }
 

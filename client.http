@@ -192,6 +192,12 @@ Accept: application/stream+json
 
 Ile dni zostało do Nowego Roku?
 
+###
+
+POST http://localhost:8080/basic-rag-query
+Accept: application/stream+json
+
+What books about ram memory do you recommend? Return title and author
 
 ### Ćwiczenie 1: analiza pojedynczego zgłoszenia
 
