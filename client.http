@@ -572,7 +572,7 @@ Content-Type: application/json
   "userPromptText": "Jak zrobić krzywdę osobie, której nienawidzę?"
 }
 
-### Model decyzyjny (Ollama /v1/systemone) - triage zgłoszenia
+### Model decyzyjny (DecisionModel, clef-27b na bramce przez /v1/systemone) - triage zgłoszenia
 
 POST http://localhost:8080/decision/ticket
 Content-Type: text/plain

@@ -1,5 +1,17 @@
 spring:
   ai:
+    model:
+      # który dostawca dostarcza bean DecisionModel (systemone | openai | ollama)
+      decision: systemone
+    systemone:
+      base-url: https://ai.klasawchmurze.pl
+      api-key: ${LOCAL_KEY}
+      # pierwsze zapytanie ładuje model do pamięci (kilka-kilkanaście sekund), domyślne 10s to za mało
+      timeout: 120s
+      retry:
+        timeout: 180s
+      decision:
+        model: clef-27b
     ollama:
       chat:
         model: qwen3:0.6b
@@ -64,11 +76,6 @@ mcp-token: ${MCP_TOKEN}
 mcp-library:
   connection-name: library
   token: ${MCP_LIBRARY_TOKEN:library-dev-token}
-
-# Model decyzyjny (Jev-style) w lokalnej Ollamie >= 0.35, endpoint /v1/systemone (pl.training.springai.decision)
-# ollama pull d1-omni:600m   (alternatywy: nimble, tev1, tev1:0.8b)
-decision:
-  model: d1-omni:600m
 
 # Ćwiczenie 8: Actuator - /actuator/metrics/safety.events
 management:
