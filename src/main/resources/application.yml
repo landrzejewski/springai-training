@@ -23,9 +23,9 @@ spring:
 #          servers-configuration: classpath:mcp-servers.json
         streamable-http:
           connections:
-            mcp-server:
-              url: http://localhost:8090
-              endpoint: /mcp
+#            mcp-server:
+#              url: http://localhost:8090
+#              endpoint: /mcp
             mcp-search:
               url: https://mcp-search.klasawchmurze.pl
               #endpoint: /mcp
