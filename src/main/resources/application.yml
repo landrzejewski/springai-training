@@ -18,10 +18,10 @@ spring:
       #api-key: ${OPENAI_KEY}
       chat:
         #model: gpt-4.1
-        model: qwen3.8-27b
-        max-tokens: 4096
+        model: gemma-4-e4b
+        #max-tokens: 4096
         temperature: 0.1
-        #reasoning-effort: none
+        reasoning-effort: none
         # Ćwiczenie 2: zużycie tokenów w trybie stream (odpowiednik stream-usage z wcześniejszych wersji)
         stream-options:
           include-usage: true
