@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Ćwiczenie 1: analizator zgłoszeń klientów (szablony + few-shot + structured output).
+ * Structured analysis of customer messages, for a single message and for a batch.
  */
 @RestController
 @RequestMapping("ticket-analysis")
@@ -45,14 +45,8 @@ public class TicketAnalysisController {
                 .entity(TicketAnalysis.class));
     }
 
-    /*
-     Wariant 1 (zaimplementowany): jedno zapytanie z całą listą.
-       + jeden request: mniejszy narzut tokenów (prompt systemowy z przykładami wysyłany raz), krótszy czas
-       - ryzyko pomyłki w kolejności / pominięcia elementu, dłuższa odpowiedź (limit max-tokens),
-         błąd jednego elementu psuje cały wynik
-     Wariant 2: osobne zapytanie na każdą wiadomość (można zrównoleglić).
-       + izolacja błędów, kolejność gwarantowana przez nas, prostsze zadanie dla modelu
-       - prompt systemowy płacony N razy, więcej requestów (rate limit)
+    /**
+     * One call for all messages: cheaper and faster, but the model may skip or mix up entries, hence the size check.
      */
     @PostMapping("batch")
     public List<TicketAnalysis> analyzeBatch(@RequestBody List<String> messages,
@@ -70,14 +64,16 @@ public class TicketAnalysisController {
         List<TicketAnalysis> result = withRetry(() -> chatClient.prompt(createPrompt(userText, language))
                 .call()
                 .entity(new ParameterizedTypeReference<List<TicketAnalysis>>() {}));
-        if (result == null || result.size() != messages.size()) {
-            throw new TicketAnalysisException("Model returned %s analyses for %d messages"
-                    .formatted(result == null ? "no" : result.size(), messages.size()), null);
+        if (result.size() != messages.size()) {
+            throw new TicketAnalysisException("Model returned %d analyses for %d messages"
+                    .formatted(result.size(), messages.size()), null);
         }
         return result;
     }
 
-    // Alternatywa: osobne zapytanie dla każdej wiadomości
+    /**
+     * One call per message: slower, but the messages cannot influence each other.
+     */
     @PostMapping("batch-separate")
     public List<TicketAnalysis> analyzeBatchSeparately(@RequestBody List<String> messages,
                                                        @RequestParam(defaultValue = "pl") String language) {
@@ -96,8 +92,14 @@ public class TicketAnalysisController {
         RuntimeException lastException = null;
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
             try {
-                return action.get();
-            } catch (RuntimeException exception) {
+                var result = action.get();
+                if (result != null) {
+                    return result;
+                }
+                LOGGER.warn("Ticket analysis attempt {} returned no content", attempt + 1);
+            // Retry only when the answer could not be converted; other errors, such as a wrong API key, would just
+            // repeat
+            } catch (IllegalStateException exception) {
                 lastException = exception;
                 LOGGER.warn("Ticket analysis attempt {} failed: {}", attempt + 1, exception.getMessage());
             }

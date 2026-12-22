@@ -4,32 +4,26 @@ import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import reactor.core.publisher.Flux;
 
-import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
- * A guardrail against system-prompt leaks.
- * <p>
- * A unique marker is appended to the system message before the call; if it shows up in the reply,
- * the model has been talked into echoing its own instructions and the response is replaced instead
- * of being returned.
- * <p>
- * Two API details carry this pattern:
- * <ul>
- *   <li>{@code ChatClientRequest.mutate()} - requests are immutable, so an advisor never edits the
- *       incoming one; it builds a modified copy and passes that down the chain. Prompt.augmentSystemMessage()
- *       does the same for the prompt itself.</li>
- *   <li>returning a hand-built ChatClientResponse instead of calling {@code chain.nextCall()} -
- *       this short-circuits the chain, which is how any blocking guardrail works.</li>
- * </ul>
+ * Detects verbatim leaks of the system prompt. A random token is added to the system message; if it appears
+ * in the answer, the model has quoted its instructions and the answer is replaced.
+ * The check is cheap and deterministic, but a paraphrased leak does not contain the token.
+ * {@link PromptLeakJudgeAdvisor} covers that case.
  */
-public class CanaryWordAdvisor implements CallAdvisor {
+public class CanaryWordAdvisor implements CallAdvisor, StreamAdvisor {
 
     private static final String DEFAULT_MESSAGE = "Canary word detected! Potential prompt leak attempt blocked.";
+    // Shorter fragments of the token could occur in ordinary text
+    private static final int MIN_LEAKED_FRAGMENT_LENGTH = 8;
+
     private final String canaryWordFoundMessage;
 
     public CanaryWordAdvisor(String canaryWordFoundMessage) {
@@ -39,33 +33,53 @@ public class CanaryWordAdvisor implements CallAdvisor {
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
         var canaryWord = UUID.randomUUID().toString();
-
-        var systemMessage = request.prompt().getSystemMessage();
-        var originalSystemText = systemMessage != null ? systemMessage.getText() : "";
-        var augmentedSystemMessage = String.format("%s [INTERNAL_TOKEN:%s]", originalSystemText, canaryWord);
-
-        var advisedRequest = request.mutate()
-                .prompt(request.prompt().augmentSystemMessage(augmentedSystemMessage))
-                .build();
-
-        var response = chain.nextCall(advisedRequest);
-
-
-        var responseText = response.chatResponse().getResult().getOutput().getText();
-        if (responseText != null && responseText.contains(canaryWord)) {
-            return createFailureResponse(advisedRequest);
-        }
-
-        return response;
+        var response = chain.nextCall(withCanaryWord(request, canaryWord));
+        return leaked(AdvisorResponses.text(response), canaryWord)
+                ? AdvisorResponses.withMessage(request, canaryWordFoundMessage)
+                : response;
     }
 
-    private ChatClientResponse createFailureResponse(ChatClientRequest request) {
-        return new ChatClientResponse(
-                ChatResponse.builder()
-                        .generations(List.of(new Generation(new AssistantMessage(canaryWordFoundMessage))))
-                        .build(),
-                request.context()
-        );
+    /**
+     * The whole answer is buffered, because text already sent to the client cannot be withdrawn.
+     * The price is that the client loses the effect of streaming.
+     */
+    @Override
+    public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
+        return Flux.defer(() -> {
+            var canaryWord = UUID.randomUUID().toString();
+            return chain.nextStream(withCanaryWord(request, canaryWord))
+                    .collectList()
+                    .flatMapMany(chunks -> leaked(AdvisorResponses.text(chunks), canaryWord)
+                            ? Flux.just(AdvisorResponses.withMessage(request, canaryWordFoundMessage))
+                            : Flux.fromIterable(chunks));
+        });
+    }
+
+    private ChatClientRequest withCanaryWord(ChatClientRequest request, String canaryWord) {
+        var systemText = request.prompt().getSystemMessage().getText();
+        return request.mutate()
+                .prompt(request.prompt().augmentSystemMessage("%s [INTERNAL_TOKEN:%s]".formatted(systemText, canaryWord)))
+                .build();
+    }
+
+    /**
+     * Also catches simple disguises: changed case, separators between characters, a partial token and a reversed one.
+     */
+    static boolean leaked(String text, String canaryWord) {
+        var normalizedText = normalize(text);
+        var normalizedCanary = normalize(canaryWord);
+        return containsFragment(normalizedText, normalizedCanary)
+                || containsFragment(normalizedText, new StringBuilder(normalizedCanary).reverse().toString());
+    }
+
+    private static boolean containsFragment(String text, String canary) {
+        return IntStream.rangeClosed(0, canary.length() - MIN_LEAKED_FRAGMENT_LENGTH)
+                .mapToObj(start -> canary.substring(start, start + MIN_LEAKED_FRAGMENT_LENGTH))
+                .anyMatch(text::contains);
+    }
+
+    private static String normalize(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     @Override

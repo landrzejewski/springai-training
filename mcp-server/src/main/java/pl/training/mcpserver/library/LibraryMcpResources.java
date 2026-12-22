@@ -7,16 +7,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 
 /**
- * Ćwiczenie 9, krok 3: zasoby (resources).
- * <p>
- * Zasób to dane, które KLIENT (aplikacja lub użytkownik) czyta i ewentualnie dołącza do kontekstu - model sam ich
- * nie wywołuje. Regulamin pasuje tu lepiej niż narzędzie:
- * <ul>
- *     <li>to statyczny dokument, a nie akcja z parametrami - nie ma czego "wywoływać",</li>
- *     <li>aplikacja może go wczytać raz (i cache'ować) albo pokazać użytkownikowi, bez kosztu i ryzyka tool callingu,</li>
- *     <li>nie zaśmieca listy narzędzi, z której model wybiera (mniej tokenów, mniej pomyłek).</li>
- * </ul>
- * Metoda zwraca String - serwer opakowuje go w TextResourceContents z URI żądania i mimeType z adnotacji.
+ * Read-only data identified by URI. The application decides when to read it, whereas tools are called by the model.
  */
 @Component
 public class LibraryMcpResources {
@@ -46,9 +37,11 @@ public class LibraryMcpResources {
         return jsonMapper.writeValueAsString(Map.of("titles", titles));
     }
 
-    // Szablon zasobu (resource template, RFC 6570) - pojawia się w resources/templates/list, a nie w resources/list
     @McpResource(uri = "library://books/{title}", name = "book", title = "Book details",
             description = "Details of a single book: author, genre, year, description and available copies", mimeType = "application/json")
+    /**
+     * URI template: {@code {title}} is passed as the method parameter.
+     */
     public String book(String title) {
         return catalog.findByTitle(title)
                 .map(jsonMapper::writeValueAsString)

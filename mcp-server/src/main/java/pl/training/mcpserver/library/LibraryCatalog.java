@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,9 +19,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
-/**
- * Ćwiczenie 9, krok 1: katalog biblioteki w pamięci serwera MCP, wczytany z books-catalog.json.
- */
 @Component
 public class LibraryCatalog {
 
@@ -61,9 +59,9 @@ public class LibraryCatalog {
     }
 
     /**
-     * Atomowo zmniejsza liczbę egzemplarzy (compute na ConcurrentHashMap) i zapisuje rezerwację.
+     * Synchronized, because the reservation limit and the number of copies must be checked and changed together.
      */
-    public Reservation reserve(String title, String readerName) {
+    public synchronized Reservation reserve(String title, String readerName) {
         var book = findByTitle(title)
                 .orElseThrow(() -> new LibraryException("The library catalog does not contain a book titled '%s'".formatted(title)));
         if (findReservations(readerName).size() >= MAX_ACTIVE_RESERVATIONS) {
@@ -87,7 +85,7 @@ public class LibraryCatalog {
     }
 
     private String key(String title) {
-        return title == null ? "" : title.trim().toLowerCase();
+        return title == null ? "" : title.trim().toLowerCase(Locale.ROOT);
     }
 
 }

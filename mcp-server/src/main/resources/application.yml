@@ -1,23 +1,25 @@
+# Default mode: stdio. The client starts this process and talks to it over standard input and output.
 spring:
   application:
     name: mcp-server
   main:
+    # stdout carries the protocol, so nothing else may be printed there: no banner, no console logs, no web server
     banner-mode: off
     web-application-type: none
   ai:
     mcp:
       server:
         name: mcp-server
-        #version: 1.0.0
-        #type: sync
         stdio: true
 
 logging:
   threshold:
     console: OFF
   file:
+    # Logs go to a file, as the console is not available
     name: ./mcp-logs
 ---
+# Server available over HTTP, started separately: java -jar mcp-server.jar --spring.profiles.active=http
 spring:
   config:
     activate:
@@ -29,15 +31,15 @@ spring:
     mcp:
       server:
         stdio: false
+        # Streamable HTTP, the current MCP transport that replaced SSE
         protocol: streamable
         streamable-http:
           mcp-endpoint: /mcp
 server:
   port: 8090
-# Ćwiczenie 9, krok 8: token wymagany przez BearerTokenFilter (tylko profil http).
-# Wartość domyślna jest wyłącznie dla zajęć - na produkcji tylko zmienna środowiskowa (pusty token = odrzucamy wszystko).
 library:
   mcp:
+    # Checked by BearerTokenFilter; an empty value rejects all requests. The default value is for training only.
     token: ${MCP_LIBRARY_TOKEN:library-dev-token}
 logging:
   threshold:

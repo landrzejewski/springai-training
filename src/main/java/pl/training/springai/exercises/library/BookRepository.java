@@ -5,14 +5,12 @@ import pl.training.springai.model.Book;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
-/**
- * Ćwiczenie 3: katalog książek w pamięci, z liczbą dostępnych egzemplarzy.
- */
 @Component
 public class BookRepository {
 
@@ -35,7 +33,6 @@ public class BookRepository {
         add(new Book("Jacek Dukaj", "Lód", "Alternatywna historia w zamarzniętej Europie", 2007), 1);
         add(new Book("Szczepan Twardoch", "Król", "Gangsterska Warszawa lat 30.", 2016), 2);
         add(new Book("Wit Szostak", "Cudze słowa", "Powieść o bracie i języku", 2023), 1);
-        // Ćwiczenie 6: książki techniczne z books-catalog.json - oba źródła opisują te same tytuły
         add(new Book("Robert C. Martin", "Clean Code", "Podręcznik pisania czytelnego kodu", 2008), 2);
         add(new Book("Gang of Four", "Design Patterns: Elements of Reusable Object-Oriented Software", "23 klasyczne wzorce projektowe", 1994), 1);
         add(new Book("David Thomas, Andrew Hunt", "The Pragmatic Programmer", "Praktyczne porady dla programistów", 2019), 3);
@@ -72,9 +69,7 @@ public class BookRepository {
     }
 
     /**
-     * Atomowo zmniejsza liczbę egzemplarzy o 1.
-     *
-     * @return true, jeśli udało się zarezerwować egzemplarz
+     * The check and the update are one atomic operation, so two readers cannot reserve the last copy.
      */
     public boolean decrementCopies(String title) {
         var reserved = new boolean[1];
@@ -89,7 +84,7 @@ public class BookRepository {
     }
 
     private String key(String title) {
-        return title == null ? "" : title.trim().toLowerCase();
+        return title == null ? "" : title.trim().toLowerCase(Locale.ROOT);
     }
 
 }

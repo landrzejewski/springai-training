@@ -15,12 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Ćwiczenie 9, krok 8: w profilu http serwer wymaga nagłówka "Authorization: Bearer &lt;token&gt;".
- * <p>
- * Filtr servletowy wystarcza dla jednego współdzielonego tokenu klienta. Przy wielu klientach, rotacji tokenów
- * lub OAuth 2.1 (zalecanym przez specyfikację MCP dla zdalnych serwerów) lepiej użyć Spring Security
- * (oauth2-resource-server). W transporcie stdio filtra nie ma - proces serwera uruchamia sam klient,
- * więc granicą zaufania jest system operacyjny, a nie sieć.
+ * Simple protection of the HTTP endpoint. Not needed for stdio, where the client starts the server process itself.
  */
 @Component
 @Profile("http")
@@ -31,7 +26,6 @@ public class BearerTokenFilter extends OncePerRequestFilter {
     private final byte[] expectedToken;
 
     public BearerTokenFilter(@Value("${library.mcp.token:}") String token) {
-        // Brak skonfigurowanego tokenu = fail-closed: odrzucamy wszystkie żądania zamiast wpuszczać wszystkich
         this.expectedToken = token.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -39,8 +33,9 @@ public class BearerTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         var header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        // No configured token means that everything is rejected. MessageDigest.isEqual compares in constant time,
+        // so the response time does not reveal how much of the token was correct.
         if (expectedToken.length == 0 || header == null || !header.startsWith(BEARER_PREFIX)
-                // porównanie w stałym czasie - nie zdradza długości poprawnego prefiksu tokenu (timing attack)
                 || !MessageDigest.isEqual(expectedToken, header.substring(BEARER_PREFIX.length()).getBytes(StandardCharsets.UTF_8))) {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);

@@ -7,6 +7,7 @@ import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.vectorstore.filter.FilterExpressionTextParser;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -16,23 +17,10 @@ import reactor.core.publisher.Flux;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 
 /**
- * Ćwiczenie 6, krok 5: ten sam bibliotekarz, ale z RAG "zawsze włączonym" (advisor) zamiast narzędzia.
- * <p>
- * Porównanie (log [USAGE] z UsageAdvisor):
- * <ul>
- *     <li>"Ile egzemplarzy Solaris zostało?" - advisor i tak wyszukuje i dokleja 5 opisów książek do promptu,
- *     więc prompt jest o kilkaset tokenów dłuższy, mimo że wystarczy checkAvailability. W wariancie z narzędziem
- *     model wywołuje tylko checkAvailability.</li>
- *     <li>"Poleć coś o mikroserwisach po 2015" - advisor nie zna warunku roku (filtr jest stały), więc do kontekstu
- *     trafiają też starsze książki i model musi je odfiltrować sam. Narzędzie dostaje minYear jako argument
- *     i filtruje w bazie. Za to advisor odpowiada szybciej - jedno wywołanie modelu zamiast dwóch (tool call + odpowiedź).</li>
- *     <li>"Coś podobnego do Clean Code, zarezerwuj dla Anny" - w obu wariantach potrzebne są narzędzia do dostępności
- *     i rezerwacji; w wariancie z advisorem wyszukiwanie odbywa się na całym zdaniu (razem z "zarezerwuj dla Anny"),
- *     przez co trafność jest gorsza niż przy temacie sformułowanym przez model.</li>
- * </ul>
+ * The same librarian with RAG instead of a search tool: books are added to every question, also when they are not
+ * needed.
  */
 @RestController
 public class LibraryRagController {
@@ -43,11 +31,11 @@ public class LibraryRagController {
 
     private final String systemPrompt;
 
-    public LibraryRagController(ChatClient chatClient, LibraryTools libraryTools, PgVectorStore vectorStore,
+    public LibraryRagController(@Qualifier(AppConfig.SESSION_CHAT_CLIENT) ChatClient chatClient,
+                                LibraryTools libraryTools, PgVectorStore vectorStore,
                                 @Value("classpath:/prompts/librarian.st") Resource librarianPrompt) throws IOException {
         this.chatClient = chatClient;
         this.libraryTools = libraryTools;
-        // W tym wariancie nie ma narzędzia searchBooksByTopic - jego rolę pełni advisor
         this.systemPrompt = librarianPrompt.getContentAsString(StandardCharsets.UTF_8) + """
 
                 Note: the searchBooksByTopic tool is not available. Catalog books related to the reader's question
@@ -60,7 +48,8 @@ public class LibraryRagController {
                         .similarityThreshold(0.4)
                         .filterExpression(new FilterExpressionTextParser().parse(AppConfig.BOOK_TYPE_FILTER))
                         .build())
-                // pytania o dostępność nie mają "kontekstu" w opisach książek - nie blokujemy ich
+                // Without matching books the question goes on unchanged, because it may be about a reservation handled
+                // by the tools
                 .queryAugmenter(ContextualQueryAugmenter.builder().allowEmptyContext(true).build())
                 .build();
     }
@@ -69,16 +58,12 @@ public class LibraryRagController {
     public Flux<String> chat(@PathVariable String sessionId,
                              @RequestBody PromptRequest promptRequest,
                              @RequestHeader(name = "X-Reader-Name", required = false) String readerName) {
-        var toolContext = new HashMap<String, Object>();
-        if (readerName != null && !readerName.isBlank()) {
-            toolContext.put(LibraryTools.READER_CONTEXT_KEY, readerName);
-        }
         return chatClient.prompt()
                 .system(systemPrompt)
                 .user(promptRequest.userPromptText())
                 .tools(libraryTools)
-                .toolContext(toolContext)
-                .advisors(SessionAdvisors.session(sessionId))
+                .toolContext(LibraryTools.contextFor(sessionId, readerName))
+                .advisors(SessionAdvisors.session("library-rag:" + sessionId))
                 .advisors(ragAdvisor)
                 .stream()
                 .content();

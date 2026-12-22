@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Component
 public class DateTimeTool {
@@ -25,16 +26,14 @@ public class DateTimeTool {
         try {
             var days = ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(targetDate));
             return "%d days until %s".formatted(days, targetDate);
-        }
-        catch (DateTimeParseException exception) {
-            // A RuntimeException reaches the model as an error result, so it can correct itself
-            // and call the tool again with a properly formatted date.
+        } catch (DateTimeParseException exception) {
+            // Returned to the client as a tool error; the message tells the model how to correct the argument
             throw new IllegalArgumentException("'%s' is not an ISO date (expected yyyy-MM-dd)".formatted(targetDate));
         }
     }
 
     @McpTool(name = "listTimezones", description = "List the available timezone identifiers matching a prefix")
-    public java.util.List<String> listTimezones(
+    public List<String> listTimezones(
             @McpToolParam(description = "Prefix to filter by, e.g. Europe", required = true)
             String prefix) {
         return ZoneId.getAvailableZoneIds().stream()

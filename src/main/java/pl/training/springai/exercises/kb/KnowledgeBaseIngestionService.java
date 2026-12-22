@@ -2,10 +2,10 @@ package pl.training.springai.exercises.kb;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.document.DocumentReader;
 import org.springframework.ai.model.transformer.KeywordMetadataEnricher;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.reader.TextReader;
 import org.springframework.ai.reader.jsoup.JsoupDocumentReader;
 import org.springframework.ai.reader.jsoup.config.JsoupDocumentReaderConfig;
@@ -21,7 +21,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,29 +32,22 @@ import java.util.Map;
 import static pl.training.springai.exercises.kb.KnowledgeBaseMetadata.*;
 
 /**
- * Ćwiczenie 4: pipeline ETL bazy wiedzy sklepu.
- * <pre>
- *   Extract   - reader dobrany do formatu pliku (PDF, Markdown, TXT, HTML)
- *   Transform - metadane (source, docType, version) + podział na fragmenty (+ opcjonalnie słowa kluczowe)
- *   Load      - zapis do PgVectorStore (embedding każdego fragmentu) i usunięcie starych wersji pliku
- * </pre>
- * Etapy Extract i Transform są wydzielone z {@link #ingest(IngestionOptions)}, dzięki czemu {@link #preview(IngestionOptions)}
- * pokazuje dokładnie to samo, co trafiłoby do bazy, ale bez płacenia za embeddingi.
+ * Loads the shop's knowledge base: a separate reader for each format, common metadata and versioned replacement.
  */
 @Service
 public class KnowledgeBaseIngestionService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(KnowledgeBaseIngestionService.class);
+    private static final DateTimeFormatter VERSION_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
     private static final String KB_LOCATION = "classpath:kb/";
 
-    /** Pliki bazy wiedzy i ich typ. LinkedHashMap - stała kolejność w statystykach. */
     public static final Map<String, DocType> SOURCES = sources();
 
     private final VectorStore vectorStore;
-    private final ChatModel chatModel;
+    private final OpenAiChatModel chatModel;
     private final ResourceLoader resourceLoader = new DefaultResourceLoader();
 
-    public KnowledgeBaseIngestionService(PgVectorStore vectorStore, ChatModel chatModel) {
+    public KnowledgeBaseIngestionService(PgVectorStore vectorStore, OpenAiChatModel chatModel) {
         this.vectorStore = vectorStore;
         this.chatModel = chatModel;
     }
@@ -66,11 +61,9 @@ public class KnowledgeBaseIngestionService {
         return sources;
     }
 
-    // ---------------------------------------------------------------- Load
-
     public IngestionReport ingest(IngestionOptions options) {
         var start = System.currentTimeMillis();
-        var version = Instant.now().toString();
+        var version = newVersion();
         var stats = new LinkedHashMap<String, FileStats>();
         SOURCES.forEach((fileName, docType) -> {
             var documents = extract(fileName, docType, version);
@@ -83,14 +76,12 @@ public class KnowledgeBaseIngestionService {
         return new IngestionReport(version, options, stats, total, System.currentTimeMillis() - start);
     }
 
-    /*
-     Brak duplikatów (krok 4). Bez tego każde wywołanie /kb/ingest dokłada kolejny komplet wierszy, bo
-     Document dostaje nowy, losowy UUID, a PgVectorStore robi INSERT ... ON CONFLICT (id), czyli konfliktu nigdy nie ma.
+    private static String newVersion() {
+        return LocalDateTime.now(ZoneOffset.UTC).format(VERSION_FORMAT);
+    }
 
-     Kolejność "najpierw dodaj nowe, potem usuń stare" (zamiast "usuń, potem dodaj") sprawia, że:
-     - przez cały czas w bazie jest jakaś wersja dokumentu (brak okna, w którym wyszukiwanie nic nie znajduje),
-     - jeśli embedding się nie powiedzie (wyjątek w add), stare fragmenty zostają nietknięte.
-     Stare fragmenty rozpoznajemy po metadanej version różnej od bieżącej.
+    /**
+     * Adds the new version before deleting the old one, so the assistant never sees an empty knowledge base.
      */
     private void replace(String fileName, String version, List<Document> chunks) {
         vectorStore.add(chunks);
@@ -100,17 +91,15 @@ public class KnowledgeBaseIngestionService {
                 filter.ne(VERSION, version)).build());
     }
 
-    /**
-     * Usuwa z bazy wszystkie fragmenty bazy wiedzy (np. przed eksperymentem z innym chunkSize).
-     */
     public void clear() {
         vectorStore.delete(DocType.KNOWLEDGE_BASE_FILTER);
     }
 
-    // ---------------------------------------------------------------- Preview (Extract + Transform)
-
+    /**
+     * The same extraction and splitting without saving, for tuning the chunk size.
+     */
     public List<ChunkPreview> preview(IngestionOptions options) {
-        var version = Instant.now().toString();
+        var version = newVersion();
         return SOURCES.entrySet().stream()
                 .flatMap(source -> transform(extract(source.getKey(), source.getValue(), version), source.getValue(), options).stream())
                 .map(chunk -> new ChunkPreview(
@@ -120,8 +109,6 @@ public class KnowledgeBaseIngestionService {
                         chunk.getMetadata()))
                 .toList();
     }
-
-    // ---------------------------------------------------------------- Extract
 
     List<Document> extract(String fileName, DocType docType, String version) {
         var resource = resourceLoader.getResource(KB_LOCATION + fileName);
@@ -134,17 +121,14 @@ public class KnowledgeBaseIngestionService {
     private DocumentReader readerFor(String fileName, Resource resource) {
         var extension = fileName.substring(fileName.lastIndexOf('.') + 1);
         return switch (extension) {
-            // jeden Document na stronę; metadane page_number, file_name
             case "pdf" -> new PagePdfDocumentReader(resource);
-            // jeden Document na sekcję z nagłówkiem; nagłówek trafia do metadanej "title"
             case "md" -> new MarkdownDocumentReader(resource, MarkdownDocumentReaderConfig.builder()
                     .withIncludeCodeBlock(true)
                     .withIncludeBlockquote(true)
                     .build());
             case "txt" -> new TextReader(resource);
-            // Każdy wiersz tabeli w osobnej linii: domyślnie (selector "body") cała tabela byłaby jedną długą linią,
-            // a splitter nie miałby gdzie jej sensownie przeciąć.
             case "html" -> new JsoupDocumentReader(resource, JsoupDocumentReaderConfig.builder()
+                    // Table rows as separate lines, so a price stays next to its description
                     .selector("h1, p, tr")
                     .separator("\n")
                     .build());
@@ -160,14 +144,11 @@ public class KnowledgeBaseIngestionService {
         return new Document(document.getText(), metadata);
     }
 
-    // ---------------------------------------------------------------- Transform
-
     List<Document> transform(List<Document> documents, DocType docType, IngestionOptions options) {
         List<Document> chunks = options.faqSplitter() && docType == DocType.FAQ
                 ? new FaqDocumentTransformer().apply(documents)
                 : splitter(options.chunkSize()).apply(documents);
         if (options.keywords()) {
-            // Dla chętnych: jedno wywołanie modelu na każdy fragment - dlatego tylko na żądanie
             chunks = KeywordMetadataEnricher.builder(chatModel).keywordCount(5).build().apply(chunks);
         }
         return chunks;
@@ -176,7 +157,8 @@ public class KnowledgeBaseIngestionService {
     private TokenTextSplitter splitter(int chunkSize) {
         return TokenTextSplitter.builder()
                 .withChunkSize(chunkSize)
-                // przy małym chunkSize domyślne 350 znaków wymuszałoby fragmenty większe niż zamówione
+                // A chunk is cut at the end of a sentence only beyond this length. The default of 350 characters is too
+                // much for small chunks, which would then be cut in the middle of a sentence.
                 .withMinChunkSizeChars(Math.min(350, chunkSize * 2))
                 .withMinChunkLengthToEmbed(10)
                 .withKeepSeparator(true)

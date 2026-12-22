@@ -9,16 +9,20 @@ import org.springframework.stereotype.Component;
 import pl.training.springai.model.Book;
 
 import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Ćwiczenie 3: narzędzia udostępniane modelowi.
+ * Library tools for the model. The descriptions say when to use a tool, not only what it does.
  */
 @Component
 public class LibraryTools {
 
     public static final String READER_CONTEXT_KEY = "reader";
+    public static final String SESSION_CONTEXT_KEY = "sessionId";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LibraryTools.class);
 
@@ -29,6 +33,18 @@ public class LibraryTools {
         this.bookRepository = bookRepository;
     }
 
+    /**
+     * Data from the application for the tools; the model does not see it.
+     */
+    public static Map<String, Object> contextFor(String sessionId, String readerName) {
+        var context = new HashMap<String, Object>();
+        context.put(SESSION_CONTEXT_KEY, sessionId);
+        if (readerName != null && !readerName.isBlank()) {
+            context.put(READER_CONTEXT_KEY, readerName.trim());
+        }
+        return context;
+    }
+
     @Tool(description = """
             Find books in the library catalog written by a given author.
             Use when the user asks which books by a given author the library has.
@@ -36,8 +52,8 @@ public class LibraryTools {
     public List<Book> findBooksByAuthor(
             @ToolParam(description = "Author name or part of it, e.g. 'Lem' or 'Olga Tokarczuk'") String author) {
         LOGGER.info("[TOOL] findBooksByAuthor(author={})", author);
-        var query = author.trim().toLowerCase();
-        return bookRepository.findBy(book -> book.author().toLowerCase().contains(query));
+        var query = author.trim().toLowerCase(Locale.ROOT);
+        return bookRepository.findBy(book -> book.author().toLowerCase(Locale.ROOT).contains(query));
     }
 
     @Tool(description = """
@@ -51,7 +67,6 @@ public class LibraryTools {
         return bookRepository.findBy(book -> book.publicationYear() >= from && book.publicationYear() <= to);
     }
 
-    // Dla chętnych: @Tool(returnDirect = true, ...) - wynik trafia od razu do użytkownika, z pominięciem modelu
     @Tool(description = """
             Check how many copies of a book with the given exact title are currently available for borrowing.
             Use before every reservation and when the user asks if a book is available.""")
@@ -63,15 +78,6 @@ public class LibraryTools {
                 .orElse("The library catalog does not contain a book titled '%s'".formatted(title));
     }
 
-    /*
-     Nazwisko czytelnika z ToolContext (ustawione przez backend, np. z nagłówka HTTP) ma pierwszeństwo przed
-     argumentem readerName podanym przez model - użytkownik nie może się podszyć pod inną osobę
-     ("zarezerwuj na nazwisko Kowalski"), bo ToolContext nie jest widoczny dla modelu i nie zależy od promptu.
-
-     Błąd (brak tytułu / egzemplarzy) zgłaszamy wyjątkiem. Domyślny DefaultToolExecutionExceptionProcessor
-     zamienia go na wynik narzędzia z komunikatem wyjątku, więc model dostaje czytelny tekst i przekazuje go
-     użytkownikowi (dlatego komunikat jest zrozumiały).
-     */
     @Tool(description = """
             Reserve one copy of a book for a reader. Decreases the number of available copies by one
             and returns a reservation number. Always check availability with checkAvailability first.""")
@@ -80,11 +86,14 @@ public class LibraryTools {
             @ToolParam(description = "Full name of the reader making the reservation", required = false) String readerName,
             ToolContext toolContext) {
         LOGGER.info("[TOOL] reserveBook(title={}, readerName={})", title, readerName);
+        // The identity from the application takes precedence over the name given by the model,
+        // which could be made up or changed by a prompt injection
         var reader = readerFromContext(toolContext);
         if (reader == null) {
             reader = readerName;
         }
         if (reader == null || reader.isBlank()) {
+            // The exception does not break the conversation: its message goes back to the model as the tool result
             throw new ReservationException("Reader name is required to make a reservation. Ask the user for it.");
         }
         if (bookRepository.findByTitle(title).isEmpty()) {

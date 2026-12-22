@@ -9,12 +9,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Ćwiczenie 4 (dla chętnych): splitter "świadomy struktury" FAQ.
- * <p>
- * {@code TokenTextSplitter} tnie po liczbie tokenów, więc potrafi rozdzielić pytanie i odpowiedź albo skleić
- * końcówkę jednej odpowiedzi z początkiem następnego pytania. Tutaj tniemy po pustych liniach, dzięki czemu każda
- * para pytanie + odpowiedź jest jednym fragmentem, a jej embedding opisuje dokładnie jeden temat.
- * Blok bez słowa "Pytanie:" (np. nagłówek pliku) jest pomijany.
+ * Splits an FAQ by its structure, one chunk per question with its answer. A token-based splitter could separate them.
  */
 public class FaqDocumentTransformer implements DocumentTransformer {
 

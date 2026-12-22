@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "mcp-server": {
-      "command": "/home/student/.sdkman/candidates/java/25.0.4-oracle/bin/java",
+      "command": "java",
       "args": [
         "-jar",
         "./mcp-server/target/mcp-server.jar"

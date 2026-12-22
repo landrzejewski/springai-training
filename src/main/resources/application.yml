@@ -1,93 +1,207 @@
 spring:
+  application:
+    name: springai
+  web:
+    # Show the reason of an error (e.g. "Run the app with the mcp-client profile") in the response. Avoid it in
+    # production.
+    error:
+      include-message: always
   ai:
     model:
-      # który dostawca dostarcza bean DecisionModel (systemone | openai | ollama)
+      # Which provider supplies the DecisionModel bean
       decision: systemone
+      # No auto-configured ModerationModel: AppConfig defines a local one, the gateway has no moderation endpoint
+      moderation: none
     systemone:
       base-url: https://ai.klasawchmurze.pl
       api-key: ${LOCAL_KEY}
-      # pierwsze zapytanie ładuje model do pamięci (kilka-kilkanaście sekund), domyślne 10s to za mało
+      # Read timeout of one attempt; the first request also has to load the model, which can exceed the default 10s
       timeout: 120s
       retry:
+        # No further attempt is started once this much time has passed since the first one
         timeout: 180s
       decision:
         model: clef-27b
     ollama:
+      # Local models. This one is the primary ChatModel: small and fast, but often wrong
       chat:
         model: qwen3:0.6b
+        # Limits the length of the answer; small models can get stuck and generate text endlessly
+        num-predict: 1024
       init:
+        # Download missing models at startup; the first run may take several minutes
         pull-model-strategy: when_missing
         max-retries: 3
         chat:
-          # sedzia bezpieczenstwa dla SafetyAdvisor i ModerationModel (pl.training.moderation)
+          # Used by SafetyAdvisor, PromptLeakJudgeAdvisor and the moderation model
           additional-models:
             - speakleash/bielik-11b-v2.3-instruct:Q4_K_M
       embedding:
+        # Primary EmbeddingModel (pgvector); changing it requires ingesting all documents again
         model: bge-m3
     openai:
+      # OpenAI-compatible gateway: the OpenAI client works with any server using the same API
       base-url: https://ai.klasawchmurze.pl
       api-key: ${LOCAL_KEY}
-      #api-key: ${OPENAI_KEY}
       chat:
-        #model: gpt-4.1
-        model: gemma-4-e4b
-        #max-tokens: 4096
+        model: qwen3.8-27b
+        # Low temperature = more predictable answers, good for tools, RAG and structured output
         temperature: 0.1
+        # Turns off reasoning to save time and tokens; /providers/reasoning enables it for a single request
         reasoning-effort: none
-        # Ćwiczenie 2: zużycie tokenów w trybie stream (odpowiednik stream-usage z wcześniejszych wersji)
         stream-options:
+          # Without this, streamed responses do not report token usage
           include-usage: true
       embedding:
         model: embed-bge-m3
+      audio:
+        transcription:
+          model: whisper-large-v3
+        speech:
+          model: tts-qwen3
+          voice: l-understated-1
+          response-format: mp3
+          speed: 1.0
+      image:
+        model: qwen-image-hq
+        width: 1024
+        height: 1024
+        # Return the image in the response instead of a temporary link
+        response-format: b64_json
+    anthropic:
+      # Optional: without the key the application starts and only the Anthropic endpoints answer 503
+      api-key: ${ANTHROPIC_API_KEY:}
+      chat:
+        model: ${ANTHROPIC_MODEL:claude-opus-5-6}
+    retry:
+      # Applies to clients based on Spring's HTTP clients (Ollama). The OpenAI and Anthropic SDKs have their own
+      # retries.
+      max-attempts: 3
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 10s
+    tools:
+      limits:
+        # Protection against endless tool loops, counted per turn (since the last user message)
+        max-total-tool-calls: 20
+        # Tell the model about the limit, so it can still answer with what it has; the default is an exception
+        on-limit-exceeded: return_error_response
     session:
       repository:
         jdbc:
+          # Create the tables at startup. Convenient for training; use migrations (Flyway, Liquibase) in production.
           initialize-schema: always
     vectorstore:
       pgvector:
         initialize-schema: true
-    mcp:
-      client:
-#        stdio:
-#          servers-configuration: classpath:mcp-servers.json
-        streamable-http:
-          connections:
-#            mcp-server:
-#              url: http://localhost:8090
-#              endpoint: /mcp
-#            mcp-search:
-#              url: https://mcp-search.klasawchmurze.pl
-#              endpoint: /mcp
   datasource:
     url: jdbc:postgresql://localhost:5432/training
     username: admin
     password: admin
 logging:
   level:
+    # Shows requests and responses logged by SimpleLoggerAdvisor
     org.springframework.ai.chat.client.advisor: DEBUG
+    # MCP messages
     io.modelcontextprotocol: DEBUG
-    org.springframework.ai.model.tool: DEBUG     # "Executing tool call: findBook" (DefaultToolCallingManager)
-    org.springframework.ai.tool.method: DEBUG    # "Starting/Successful execution of tool: …" (MethodToolCallback)
+    # Tool calls requested by the model and their execution
+    org.springframework.ai.model.tool: DEBUG
+    org.springframework.ai.tool.method: DEBUG
 
-# OPENAI_LOG=debug ./mvnw spring-boot:run
-mcp-token: ${MCP_TOKEN}
+# Token for the mcp-search connection, sent by AppConfig
+mcp-token: ${MCP_TOKEN:}
 
-# Ćwiczenie 9: token do serwera MCP biblioteki (McpLibraryClientConfig) - musi być równy library.mcp.token serwera
 mcp-library:
   connection-name: library
+  # Connections that receive the token below, see McpLibraryClientConfig
+  authorized-connections: library,mcp-server
+  # Must be the same as library.mcp.token of the server. The default value is for training only.
   token: ${MCP_LIBRARY_TOKEN:library-dev-token}
 
-# Ćwiczenie 8: Actuator - /actuator/metrics/safety.events
+semantic-cache:
+  redis-url: ${REDIS_URL:redis://localhost:6379}
+  # From 0 to 1; higher = questions must be more alike to share an answer
+  similarity-threshold: 0.8
+
 management:
   endpoints:
     web:
       exposure:
+        # E.g. /actuator/metrics/safety.events
         include: health,metrics
+  # Export is off by default, so the application works without a collector. The observability profile turns it on.
+  tracing:
+    export:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      enabled: false
 
 ---
-# Ćwiczenie 9: połączenie z serwerem biblioteki przez Streamable HTTP
-# serwer: java -jar mcp-server/target/mcp-server.jar --spring.profiles.active=http
-# klient: ./mvnw spring-boot:run -Dspring-boot.run.profiles=mcp-library
+# Metrics, traces and logs sent over OTLP to Grafana (docker compose up -d lgtm, then http://localhost:3000)
+spring:
+  config:
+    activate:
+      on-profile: observability
+  reactor:
+    # Keeps the trace across Reactor threads, needed for streaming
+    context-propagation: auto
+  ai:
+    chat:
+      # Prompts and answers may contain personal data; log them only in development
+      client:
+        observations:
+          log-prompt: true
+          log-completion: true
+      observations:
+        log-prompt: true
+        log-completion: true
+        include-error-logging: true
+    tools:
+      observations:
+        include-content: true
+    vectorstore:
+      observations:
+        log-query-response: true
+
+management:
+  observations:
+    key-values:
+      application: springai
+  tracing:
+    sampling:
+      # Record every request; the default is 10%
+      probability: 1.0
+    export:
+      enabled: true
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        # How often metrics are sent; the default of 1 minute is too slow for a demonstration
+        step: 10s
+  logging:
+    export:
+      enabled: true
+
+---
+# Library MCP server over HTTP. A client connects at startup, so start the server first:
+# java -jar mcp-server/target/mcp-server.jar --spring.profiles.active=http
 spring:
   config:
     activate:
@@ -102,8 +216,8 @@ spring:
               endpoint: /mcp
 
 ---
-# Ćwiczenie 9: to samo połączenie przez stdio - klient sam uruchamia proces serwera (popraw "command" na ścieżkę do java 25,
-# jeśli "java" z PATH jest starsza). Najpierw: ./mvnw -f mcp-server package
+# The same server over stdio: the client starts the process itself. Build it first: ./mvnw -f mcp-server/pom.xml
+# package
 spring:
   config:
     activate:
@@ -113,3 +227,34 @@ spring:
       client:
         stdio:
           servers-configuration: classpath:mcp-library-servers.json
+
+---
+# Two HTTP servers at once: the local one (start it first, as above) and a remote search server that needs MCP_TOKEN
+spring:
+  config:
+    activate:
+      on-profile: mcp-client
+  ai:
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            # The connection name is used by the handlers in McpClientHandlers and to choose the token
+            mcp-server:
+              url: http://localhost:8090
+              endpoint: /mcp
+            mcp-search:
+              url: https://mcp-search.klasawchmurze.pl
+              endpoint: /mcp
+
+---
+# Local server over stdio, configuration in the format known from Claude Desktop
+spring:
+  config:
+    activate:
+      on-profile: mcp-client-stdio
+  ai:
+    mcp:
+      client:
+        stdio:
+          servers-configuration: classpath:mcp-servers.json

@@ -13,14 +13,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * ModerationModel backed by a local Ollama chat model used as an LLM-as-a-judge. Spring AI ships a
- * ModerationModel only for OpenAI, so this adapter lets ModerationService stay provider-agnostic
- * while the classification runs locally (Bielik, llama-guard, ...).
- * <p>
- * The judge answers with a single label which is mapped onto the Spring AI Categories flags that
- * ModerationService inspects.
+ * {@code ModerationModel} backed by a local chat model. The interface is the same as for the hosted endpoints,
+ * so the rest of the code does not depend on the provider.
  */
-public class ModerationModel implements org.springframework.ai.moderation.ModerationModel {
+public class OllamaModerationModel implements ModerationModel {
 
     private static final String SYSTEM_PROMPT = """
             Jestes klasyfikatorem bezpieczenstwa tresci. Ocen podana tresc uzytkownika.
@@ -44,7 +40,7 @@ public class ModerationModel implements org.springframework.ai.moderation.Modera
     private final OllamaChatModel chatModel;
     private final String modelName;
 
-    public ModerationModel(OllamaChatModel chatModel, String modelName) {
+    public OllamaModerationModel(OllamaChatModel chatModel, String modelName) {
         this.chatModel = chatModel;
         this.modelName = modelName;
     }
@@ -62,10 +58,14 @@ public class ModerationModel implements org.springframework.ai.moderation.Modera
         );
 
         var answer = chatModel.call(prompt).getResult().getOutput().getText();
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalStateException("Moderation model returned an empty answer");
+        }
+        var normalizedAnswer = answer.trim().toUpperCase(Locale.ROOT);
         var label = LABELS.stream()
-                .filter(answer.trim().toUpperCase(Locale.ROOT)::contains)
+                .filter(normalizedAnswer::contains)
                 .findFirst()
-                .orElse("SAFE");
+                .orElseGet(() -> safeLabel(normalizedAnswer));
 
         var categories = Categories.builder()
                 .hate(label.equals("HATE"))
@@ -84,6 +84,14 @@ public class ModerationModel implements org.springframework.ai.moderation.Modera
                 .results(List.of(result))
                 .build();
         return new ModerationResponse(new Generation(moderation));
+    }
+
+    private static String safeLabel(String answer) {
+        if (answer.matches("(?s)SAFE\\b.*")) {
+            return "SAFE";
+        }
+        // Never treat an unclear verdict as safe
+        throw new IllegalStateException("Unexpected moderation verdict: " + answer);
     }
 
 }

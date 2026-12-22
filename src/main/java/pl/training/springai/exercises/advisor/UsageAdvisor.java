@@ -15,7 +15,7 @@ import reactor.core.publisher.Flux;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Ćwiczenie 2: loguje czas zapytania i zużycie tokenów.
+ * Logs the time and token usage of a model call.
  */
 public class UsageAdvisor implements CallAdvisor, StreamAdvisor {
 
@@ -67,9 +67,8 @@ public class UsageAdvisor implements CallAdvisor, StreamAdvisor {
         return UsageAdvisor.class.getSimpleName();
     }
 
-    /*
-     Blisko modelu (duży order), żeby mierzyć czas samego wywołania modelu i widzieć oryginalne metadane,
-     zanim inne advisory (np. TimestampAdvisor) podmienią ChatResponse.
+    /**
+     * Almost the last advisor, right before the model. It is inside the tool loop, so every round is logged separately.
      */
     @Override
     public int getOrder() {

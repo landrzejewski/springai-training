@@ -84,3 +84,16 @@
 2026-12-04T15:30:50.574+01:00  INFO 31084 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-06-18, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=t, title=null, version=1, description=null, icons=null, websiteUrl=null]
 2026-12-04T15:30:50.604+01:00  INFO 31084 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.183 seconds (process running for 2.858)
 2026-12-04T15:30:50.612+01:00  INFO 31084 --- [mcp-server] [boundedElastic-1] p.t.mcpserver.library.LibraryMcpTools    : [TOOL] checkAvailability(title=Solaris)
+2026-12-22T15:24:23.080+01:00  INFO 11798 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Starting McpServer v0.0.1-SNAPSHOT using Java 26.0.2.1 with PID 11798 (/Users/lukas/Desktop/springai-training/mcp-server/target/mcp-server.jar started by lukas in /Users/lukas/Desktop/springai-training)
+2026-12-22T15:24:23.086+01:00  INFO 11798 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : No active profile set, falling back to 1 default profile: "default"
+2026-12-22T15:24:24.406+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable tools capabilities, notification: true
+2026-12-22T15:24:24.516+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered tools: 6
+2026-12-22T15:24:24.517+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources capabilities, notification: true
+2026-12-22T15:24:24.522+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resources: 2
+2026-12-22T15:24:24.523+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable resources templates capabilities, notification: true
+2026-12-22T15:24:24.525+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered resource templates: 1
+2026-12-22T15:24:24.525+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable prompts capabilities, notification: true
+2026-12-22T15:24:24.531+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Registered prompts: 2
+2026-12-22T15:24:24.531+01:00  INFO 11798 --- [mcp-server] [main] o.s.a.m.s.c.a.McpServerAutoConfiguration : Enable completions capabilities
+2026-12-22T15:24:24.672+01:00  INFO 11798 --- [mcp-server] [pool-2-thread-1] i.m.server.McpAsyncServer                : Client initialize request - Protocol: 2025-11-25, Capabilities: ClientCapabilities[experimental=null, roots=null, sampling=null, elicitation=null, extensions=null], Info: Implementation[name=spring-ai-mcp-client - mcp-server, title=mcp-server, version=1.0.0, description=null, icons=null, websiteUrl=null]
+2026-12-22T15:24:24.768+01:00  INFO 11798 --- [mcp-server] [main] pl.training.mcpserver.McpServer          : Started McpServer in 2.308 seconds (process running for 3.01)

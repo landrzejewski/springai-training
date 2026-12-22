@@ -3,27 +3,27 @@ package pl.training.springai.exercises.library;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.rag.Query;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.filter.FilterExpressionTextParser;
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import pl.training.springai.AppConfig;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Ćwiczenie 6: wyszukiwanie semantyczne jako narzędzie (agentic RAG) - model sam decyduje, czy go użyć.
+ * Vector search as a tool: the model decides whether to search and extracts the filters from the question.
+ * {@link LibraryRagController} shows the alternative, where every question triggers a search.
  */
 @Component
 public class SemanticSearchTools {
@@ -34,10 +34,10 @@ public class SemanticSearchTools {
     private static final int EXCERPT_LENGTH = 200;
 
     private final PgVectorStore vectorStore;
-    private final ChatModel chatModel;
+    private final OpenAiChatModel chatModel;
     private final boolean expandQueries;
 
-    public SemanticSearchTools(PgVectorStore vectorStore, ChatModel chatModel,
+    public SemanticSearchTools(PgVectorStore vectorStore, OpenAiChatModel chatModel,
                                @Value("${library.semantic-search.expand-queries:false}") boolean expandQueries) {
         this.vectorStore = vectorStore;
         this.chatModel = chatModel;
@@ -61,13 +61,14 @@ public class SemanticSearchTools {
             @ToolParam(required = false, description = "Optional minimal publication year (inclusive), e.g. 2015 for 'published after 2015'")
             Integer minYear) {
         LOGGER.info("[TOOL] searchBooksByTopic(topic={}, genre={}, minYear={})", topic, genre, minYear);
+        // Optional expansion improves recall, but adds a model call to every search
         var queries = expandQueries ? expand(topic) : List.of(topic);
         var filter = buildFilterExpression(genre, minYear);
-        // Wiele zapytań (dla chętnych): łączymy wyniki bez duplikatów, zostawiając najwyższy score danego tytułu
         var bestByTitle = new LinkedHashMap<String, BookMatch>();
         queries.stream()
                 .flatMap(query -> search(query, filter).stream())
                 .map(this::toBookMatch)
+                // The same book may be found by several queries, keep its best score
                 .forEach(match -> bestByTitle.merge(match.title(), match,
                         (first, second) -> score(first) >= score(second) ? first : second));
         var matches = bestByTitle.values().stream()
@@ -76,24 +77,21 @@ public class SemanticSearchTools {
                 .toList();
         LOGGER.info("[TOOL] searchBooksByTopic -> {}", matches.stream().map(BookMatch::title).toList());
         return matches.isEmpty()
+                // An explicit message instead of an empty list keeps the model from recommending books it knows from
+                // training
                 ? new BookSearchResult(matches, "No books in the library catalog match this topic and filters. Do not recommend any other books.")
                 : new BookSearchResult(matches, "Found %d matching books.".formatted(matches.size()));
     }
 
-    private List<Document> search(String query, String filter) {
+    private List<Document> search(String query, Filter.Expression filter) {
         return vectorStore.similaritySearch(SearchRequest.builder()
                 .query(query)
                 .topK(TOP_K)
                 .similarityThreshold(SIMILARITY_THRESHOLD)
-                .filterExpression(new FilterExpressionTextParser().parse(filter))
+                .filterExpression(filter)
                 .build());
     }
 
-    /*
-     Dla chętnych: MultiQueryExpander generuje kilka sformułowań zapytania (dodatkowe wywołanie modelu przy każdym
-     użyciu narzędzia + N wyszukiwań). Zwykle poprawia trafność dla krótkich, ogólnych pytań ("coś o mikroserwisach"),
-     ale wydłuża czas odpowiedzi. Włączenie: library.semantic-search.expand-queries=true
-     */
     private List<String> expand(String topic) {
         return MultiQueryExpander.builder()
                 .chatClientBuilder(ChatClient.builder(chatModel))
@@ -106,17 +104,16 @@ public class SemanticSearchTools {
                 .toList();
     }
 
-    // Na wzór RagController.buildFilterExpression, zawsze zawężone do książek (type == 'book')
-    private String buildFilterExpression(String genre, Integer minYear) {
-        var conditions = new ArrayList<String>();
-        conditions.add(AppConfig.BOOK_TYPE_FILTER);
+    private Filter.Expression buildFilterExpression(String genre, Integer minYear) {
+        var filter = new FilterExpressionBuilder();
+        var condition = filter.eq("type", "book");
         if (genre != null && !genre.isBlank()) {
-            conditions.add("genre == '%s'".formatted(genre.replace("'", "")));
+            condition = filter.and(condition, filter.eq("genre", genre.trim()));
         }
         if (minYear != null) {
-            conditions.add("year >= %d".formatted(minYear));
+            condition = filter.and(condition, filter.gte("year", minYear));
         }
-        return String.join(" && ", conditions);
+        return condition.build();
     }
 
     private BookMatch toBookMatch(Document document) {

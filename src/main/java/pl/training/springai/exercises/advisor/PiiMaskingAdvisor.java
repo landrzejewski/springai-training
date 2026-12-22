@@ -12,22 +12,16 @@ import reactor.core.publisher.Flux;
 import java.util.regex.Pattern;
 
 /**
- * Ćwiczenie 2: maskuje dane osobowe w wiadomości użytkownika, zanim trafi ona do modelu i do pamięci sesji.
+ * Masks personal data in the user message before it leaves the application. Only the user message is processed;
+ * tool results and documents added by RAG are not.
  */
 public class PiiMaskingAdvisor implements CallAdvisor, StreamAdvisor {
 
-    /*
-     Advisory sesji: SessionTurnAdvisor (HIGHEST_PRECEDENCE + 200) i SessionMemoryAdvisor (HIGHEST_PRECEDENCE + 1000).
-     Mniejszy order = wcześniej w łańcuchu (dla żądania), więc maskowanie musi mieć order mniejszy od obu.
-     Eksperyment: ustaw np. Ordered.LOWEST_PRECEDENCE - advisory sesji zapiszą wtedy oryginalną treść,
-     bo dostają żądanie przed zamaskowaniem (zamaskowana wersja trafi już tylko do modelu).
-     */
+    // Outside the session turn, so the history in the database contains masked text as well
     public static final int ORDER = SessionTurnAdvisor.DEFAULT_ORDER - 100;
 
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
-    // PESEL przed telefonem: 11 cyfr, ale nie poprzedzone "+" (wtedy to +48 i numer telefonu)
     private static final Pattern PESEL = Pattern.compile("(?<![\\d+])\\d{11}(?!\\d)");
-    // 9 cyfr (opcjonalnie w grupach 3-3-3), z opcjonalnym prefiksem +48; nie dopasowuje fragmentu dłuższego ciągu cyfr
     private static final Pattern PHONE = Pattern.compile("(?<![\\w+])(\\+48[ -]?)?\\d{3}[ -]?\\d{3}[ -]?\\d{3}(?!\\d)");
 
     @Override

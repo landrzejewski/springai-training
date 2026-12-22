@@ -1,5 +1,7 @@
 package pl.training.springai.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.messages.Message;
@@ -12,10 +14,12 @@ import org.springframework.ai.converter.MapOutputConverter;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.tool.function.FunctionToolCallback;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
+import pl.training.springai.AppConfig;
 import pl.training.springai.advisor.TimestampAdvisor;
 import pl.training.springai.model.Book;
 import pl.training.springai.model.PromptRequest;
@@ -30,14 +34,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Basics of {@code ChatClient}: prompts, templates, structured output, memory and tools.
+ */
 @RestController
 public class ChatController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ChatController.class);
+
     private final ChatClient chatClient;
+    private final ChatClient sessionChatClient;
     private final SessionService sessionService;
 
-    public ChatController(ChatClient chatClient, SessionService sessionService) {
+    public ChatController(ChatClient chatClient,
+                          @Qualifier(AppConfig.SESSION_CHAT_CLIENT) ChatClient sessionChatClient,
+                          SessionService sessionService) {
         this.chatClient = chatClient;
+        this.sessionChatClient = sessionChatClient;
         this.sessionService = sessionService;
     }
 
@@ -48,7 +61,10 @@ public class ChatController {
                 .content();
     }
 
-    @PostMapping("chat-with-straming")
+    /**
+     * Returns the answer in fragments as the model generates it, instead of waiting for the whole text.
+     */
+    @PostMapping("chat-with-streaming")
     public Flux<String> chatWithStreaming(@RequestBody String text) {
         return chatClient.prompt(text)
                 .stream()
@@ -59,7 +75,7 @@ public class ChatController {
     public Flux<String> chatWithParametrizedPrompt(@RequestBody String topic) {
         return chatClient.prompt()
                 .user(spec -> spec
-                        .text("Tell me a joke abot {topic}")
+                        .text("Tell me a joke about {topic}")
                         .param("topic", topic)
                 )
                 .stream()
@@ -83,10 +99,6 @@ public class ChatController {
         var prompt = new Prompt(systemMessage, userMessage);
 
         return chatClient.prompt(prompt)
-//                .options(ChatOptions.builder()
-//                        .temperature(0.1)
-//                        .maxTokens(1024)
-//                )
                 .stream()
                 .content();
     }
@@ -98,6 +110,9 @@ public class ChatController {
                 .content();
     }
 
+    /**
+     * {@code entity()} adds the JSON schema of the class to the prompt and maps the answer to an object.
+     */
     @PostMapping("chat-with-structured-response")
     public Book chatWithStructuredResponse(@RequestBody String text) {
         return chatClient.prompt(text)
@@ -109,14 +124,19 @@ public class ChatController {
     public List<Book> chatWithStructuredListResponse(@RequestBody String text) {
         return chatClient.prompt(text)
                 .call()
-                .entity(new ParameterizedTypeReference<>() {});
+                // ParameterizedTypeReference keeps the generic type; validateSchema repeats the call if the JSON does
+                // not match the schema
+                .entity(new ParameterizedTypeReference<>() {}, ChatClient.EntityParamSpec::validateSchema);
     }
 
+    /**
+     * The same mechanism done by hand: the converter supplies the format instructions and then parses the answer.
+     */
     @PostMapping("chat-with-structured-map-response")
     public Map<String, Object> chatWithStructuredMapResponse(@RequestBody String text) {
         var mapConverter = new MapOutputConverter();
         var format = mapConverter.getFormat();
-        System.out.println("format: " + format);
+        LOGGER.debug("Output format: {}", format);
         String template = """
         Input :  {input}
         {format}
@@ -149,6 +169,9 @@ public class ChatController {
                 .content();
     }
 
+    /**
+     * A few examples show the model the expected labels and answer format.
+     */
     @PostMapping("few-shot")
     public Flux<String> fewShot(@RequestBody String text) {
         var fewShotExamples = """
@@ -213,14 +236,18 @@ public class ChatController {
                 .content();
     }
 
-    private final List<Message> messages = Collections.synchronizedList(new ArrayList<>());;
+    // Simplified on purpose: one history shared by all users and lost on restart.
+    // The variant with an id below uses real sessions.
+    private final List<Message> messages = Collections.synchronizedList(new ArrayList<>());
 
+    /**
+     * Manual memory: previous messages are summarized and passed as the system message, at the cost of an extra model
+     * call.
+     */
     @PostMapping("chat-with-conversation")
     public Flux<String> chatWithConversation(@RequestBody PromptRequest promptRequest) {
         var summary = getMessagesSummary();
-        System.out.println("******************************************");
-        System.out.printf(summary);
-        System.out.println("\n******************************************");
+        LOGGER.info("Conversation summary: {}", summary);
         messages.add(new UserMessage(promptRequest.userPromptText()));
         return chatClient
                 .prompt()
@@ -231,10 +258,12 @@ public class ChatController {
     }
 
     private String getMessagesSummary() {
-        var text = messages.stream()
-                .map(Message::getText)
-                .collect(Collectors.joining());
-        System.out.println("Text: " + text);
+        String text;
+        synchronized (messages) {
+            text = messages.stream()
+                    .map(Message::getText)
+                    .collect(Collectors.joining("\n"));
+        }
         if (text.isBlank()) {
             return "-";
         }
@@ -251,11 +280,14 @@ public class ChatController {
                 .content();
     }
 
+    /**
+     * Memory handled by advisors: the id selects the conversation, and history is loaded and saved automatically.
+     */
     @PostMapping("chat-with-conversation/{id}")
     public Flux<String> chatWithConversationId(
             @RequestBody PromptRequest promptRequest,
             @PathVariable String id) {
-        return chatClient.prompt()
+        return sessionChatClient.prompt()
                 .user(promptRequest.userPromptText())
                 .advisors(SessionAdvisors.session(id))
                 .stream()
@@ -267,6 +299,9 @@ public class ChatController {
         sessionService.delete(id);
     }
 
+    /**
+     * The model only asks for a tool call; Spring AI runs the method and sends the result back to the model.
+     */
     @PostMapping("chat-with-tools")
     public Flux<String> chatWithTools(@RequestBody PromptRequest promptRequest) {
         var callbacks = FunctionToolCallback.builder("power", new Power())
@@ -275,8 +310,9 @@ public class ChatController {
                 .build();
 
         return chatClient.prompt(promptRequest.userPromptText())
-               // .advisors(SimpleLoggerAdvisor.builder().build())
                 .tools(new DateTime(), callbacks)
+                // Data for the tools which is not sent to the model. A tool with a ToolContext parameter fails if the
+                // context is empty.
                 .toolContext(Map.of("userId", "123"))
                 .stream()
                 .content();

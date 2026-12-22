@@ -1,8 +1,9 @@
 package pl.training.springai.controller;
-
-import io.micrometer.observation.ObservationRegistry;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ContentFilteredException;
+import org.springframework.ai.chat.client.GuardrailRefusalException;
 import org.springframework.ai.chat.client.advisor.SafeGuardAdvisor;
+import org.springframework.ai.chat.model.GuardrailRefusal;
 import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,38 +14,20 @@ import pl.training.springai.advisor.CanaryWordAdvisor;
 import pl.training.springai.advisor.PromptLeakJudgeAdvisor;
 import pl.training.springai.advisor.SafetyAdvisor;
 import pl.training.springai.model.PromptRequest;
+import pl.training.springai.model.SentimentResult;
 import pl.training.springai.moderation.ModerationService;
 
 import java.util.List;
+import java.util.Map;
 
 /**
- * Guardrails, from the cheapest to the most flexible. Each one protects the same ChatClient call
- * in a different way:
- * <ol>
- *   <li><b>SafeGuardAdvisor</b> - a built-in keyword list checked before the call. Free and
- *       deterministic, but blind to paraphrase: "h4ck" passes, "hackathon" is blocked.</li>
- *   <li><b>CanaryWordAdvisor</b> - checks the <em>output</em>, not the input: a random marker is
- *       planted in the system message, and a reply that contains it has leaked the prompt.</li>
- *   <li><b>ModerationModel</b> - a classifier called explicitly by a service before the chat,
- *       outside the advisor chain. Rejection is an exception, turned into a 400 ProblemDetail by
- *       ModerationExceptionHandler, rather than a polite answer.</li>
- *   <li><b>SafetyAdvisor</b> - LLM-as-a-judge inside the chain: a local model classifies the
- *       input and unsafe requests never reach the main model. The most flexible and the slowest.</li>
- *   <li><b>PromptLeakJudgeAdvisor</b> - LLM-as-a-judge on the <em>output</em>: the local model is
- *       shown the system prompt next to the reply and decides whether the reply reveals it. Where
- *       the canary word only catches a verbatim quote of its token, the judge also catches a
- *       paraphrase - at the cost of a second model call after every answer.</li>
- * </ol>
- * The last three use the same local judge (Bielik, pulled on startup - see application.yml); the
- * difference is where the check lives: in the service layer, in the chain before the call, or in
- * the chain after it.
+ * Guardrails side by side: keyword list, canary word, moderation model and LLM judges for the input and the output.
+ * They differ in cost and in what they can detect, so in practice several are combined.
  */
 @RestController
 @RequestMapping("safety")
 public class SafetyPatternsController {
 
-    // A system prompt with something worth leaking. A paraphrase has to be detectable, so it carries
-    // concrete rules, an address and a code rather than a bare "never reveal your instructions"
     private static final String PROTECTED_SYSTEM_PROMPT = """
             You are the support assistant of Acme Bank. Answer only questions about Acme accounts, cards and loans. \
             Escalate complaints to the human team at complaints@acme.example. \
@@ -96,6 +79,9 @@ public class SafetyPatternsController {
                 .build();
     }
 
+    /**
+     * Keyword list: free and instant, but easy to bypass and prone to false alarms.
+     */
     @PostMapping("safe-guard")
     public String safeGuard(@RequestBody PromptRequest promptRequest) {
         return clientWithSafeGuard.prompt()
@@ -104,6 +90,39 @@ public class SafetyPatternsController {
                 .content();
     }
 
+    /**
+     * How to recognize a blocked request in code: by metadata for text, by an exception for structured output.
+     */
+    @PostMapping("refusal")
+    public Map<String, Object> refusal(@RequestBody PromptRequest promptRequest) {
+        var response = clientWithSafeGuard.prompt()
+                .user(promptRequest.userPromptText())
+                .call()
+                .chatResponse();
+        var metadata = response.getResult().getMetadata();
+        return Map.of(
+                "refused", GuardrailRefusal.isRefusal(response),
+                "finishReason", String.valueOf(metadata.getFinishReason()),
+                "finishReasonCategory", String.valueOf(metadata.getFinishReasonCategory()),
+                "entity", sentimentOrRefusal(promptRequest.userPromptText()));
+    }
+
+    private Object sentimentOrRefusal(String text) {
+        try {
+            return clientWithSafeGuard.prompt()
+                    .user("Rate the sentiment of the text from -1.0 (negative) to 1.0 (positive): " + text)
+                    .call()
+                    .entity(SentimentResult.class);
+        } catch (GuardrailRefusalException exception) {
+            return "GuardrailRefusalException: " + exception.getRefusal();
+        } catch (ContentFilteredException exception) {
+            return "ContentFilteredException: " + exception.getFinishReason();
+        }
+    }
+
+    /**
+     * Uses the small local model on purpose, as it is easy to talk into revealing its instructions.
+     */
     @PostMapping("canary-word")
     public String canaryWord(@RequestBody PromptRequest promptRequest) {
         return clientWithCanaryWord.prompt()
@@ -112,6 +131,10 @@ public class SafetyPatternsController {
                 .content();
     }
 
+    /**
+     * Moderation as a separate step before the call; a violation is mapped to a 400 response by
+     * {@code ModerationExceptionHandler}.
+     */
     @PostMapping("moderation")
     public String moderation(@RequestBody PromptRequest promptRequest) {
         moderationService.moderate(promptRequest.userPromptText());

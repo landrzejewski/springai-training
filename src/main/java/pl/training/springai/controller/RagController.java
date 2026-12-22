@@ -1,200 +1,260 @@
 package pl.training.springai.controller;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.decision.DecisionModel;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.document.MetadataMode;
-import org.springframework.ai.model.transformer.KeywordMetadataEnricher;
-import org.springframework.ai.model.transformer.SummaryMetadataEnricher;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter;
+import org.springframework.ai.rag.postretrieval.document.DecisionDocumentReranker;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
+import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.TranslationQueryTransformer;
 import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
-import org.springframework.ai.reader.TextReader;
-import org.springframework.ai.reader.markdown.MarkdownDocumentReader;
-import org.springframework.ai.reader.markdown.config.MarkdownDocumentReaderConfig;
-import org.springframework.ai.transformer.splitter.TokenTextSplitter;
+import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.ai.vectorstore.filter.FilterExpressionTextParser;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
-import org.springframework.ai.writer.FileDocumentWriter;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.*;
-import pl.training.springai.AppConfig;
 import pl.training.springai.model.PromptRequest;
+import pl.training.springai.rag.CompanyDocumentStore;
+import pl.training.springai.rag.Department;
+import pl.training.springai.rag.PromptInjectionFilter;
 import reactor.core.publisher.Flux;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+/**
+ * Retrieval-augmented generation on company documents, from the basic version to a full pipeline.
+ * {@code RetrievalAugmentationAdvisor} runs these steps: transform the query, expand it, retrieve documents,
+ * post-process them and add them to the prompt. Load the documents first with the {@code ingest-*} endpoints.
+ */
 @RestController
 public class RagController {
 
     private static final int DEFAULT_TOP_K = 5;
     private static final double DEFAULT_SIMILARITY_THRESHOLD = 0.2;
+    // Stricter than the default, so that off-topic questions find nothing and trigger EMPTY_CONTEXT_PROMPT
+    private static final double PIPELINE_SIMILARITY_THRESHOLD = 0.5;
+    // Retrieve more documents than needed and let the reranker choose the best ones
+    private static final int DECISION_CANDIDATES = 8;
+    private static final int DECISION_TOP_K = 3;
+    private static final int PREVIEW_LENGTH = 180;
 
-    private final ChatModel chatModel;
-    private final SimpleVectorStore simpleVectorStore;
+    private static final String SYSTEM_PROMPT = """
+            You are the assistant of Nordvik employees. Answer questions about company rules in the language of the question.
+            Use only the provided context and quote exact limits, amounts and deadlines from it.""";
+
+    private static final PromptTemplate CITING_PROMPT = new PromptTemplate("""
+            Company documents:
+            ---------------------
+            {context}
+            ---------------------
+            Answer the question using only the documents above. After every statement give its source in square brackets,
+            exactly as in the document header, e.g. [file.pdf, page 2]. If the documents do not contain the answer, say so.
+
+            Question: {query}
+            """);
+
+    // This template is rendered without variables: a {query} placeholder here ends with an exception
+    private static final PromptTemplate EMPTY_CONTEXT_PROMPT = new PromptTemplate("""
+            The company documents do not answer the user's question. Reply in Polish that you can only help with company rules
+            and suggest contacting the HR department. Do not answer the question itself.
+            """);
+
+    private final OpenAiChatModel chatModel;
     private final PgVectorStore pgVectorStore;
-    private final AppConfig appConfig;
+    private final CompanyDocumentStore documentStore;
+    private final SessionService sessionService;
+    private final DecisionModel decisionModel;
 
-    public RagController(@Qualifier("openAiChatModel") ChatModel chatModel, SimpleVectorStore simpleVectorStore, PgVectorStore pgVectorStore, AppConfig appConfig) {
+    public RagController(OpenAiChatModel chatModel, PgVectorStore pgVectorStore, CompanyDocumentStore documentStore,
+                         SessionService sessionService, DecisionModel decisionModel) {
         this.chatModel = chatModel;
-        this.simpleVectorStore = simpleVectorStore;
         this.pgVectorStore = pgVectorStore;
-        this.appConfig = appConfig;
+        this.documentStore = documentStore;
+        this.sessionService = sessionService;
+        this.decisionModel = decisionModel;
     }
 
-    private VectorStore getVectorStore(String name) {
-        return "simple".equals(name) ? simpleVectorStore : pgVectorStore;
-    }
-
-    private VectorStoreDocumentRetriever getDocumentRetriever(VectorStore vectorStore, int topK, double similarityThreshold) {
-        return VectorStoreDocumentRetriever.builder()
-                .vectorStore(vectorStore)
-                .topK(topK)
-                .similarityThreshold(similarityThreshold)
-                .build();
-    }
-
-    @PostMapping("init-pgvector")
-    public void initPgVector() {
-        appConfig.initPgVector(pgVectorStore);
-    }
-
+    /**
+     * Smallest working version. There is no metadata filter, so it searches everything in the store, including books.
+     */
     @PostMapping("basic-rag-query")
-    public Flux<String> basicRagQuery(
-            @RequestBody PromptRequest promptRequest,
-            @RequestParam(defaultValue = "simple") String storeType) {
-        var store = getVectorStore(storeType);
-        var retriever = getDocumentRetriever(store, DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD);
-        var retrieverAdvisor = RetrievalAugmentationAdvisor.builder()
-                .documentRetriever(retriever)
+    public Flux<String> basicRagQuery(@RequestBody PromptRequest promptRequest,
+                                      @RequestParam(defaultValue = "pgvector") String storeType) {
+        var retriever = VectorStoreDocumentRetriever.builder()
+                .vectorStore(documentStore.vectorStore(storeType))
+                .topK(DEFAULT_TOP_K)
+                .similarityThreshold(DEFAULT_SIMILARITY_THRESHOLD)
                 .build();
-        return ChatClient.builder(chatModel)
-                .defaultAdvisors(retrieverAdvisor)
-                .build()
-                .prompt(promptRequest.userPromptText())
-                .stream()
-                .content();
+        return stream(promptRequest, RetrievalAugmentationAdvisor.builder()
+                .documentRetriever(retriever)
+                .build());
     }
 
+    /**
+     * Rewrites a chatty question into a search query and translates it into the language of the documents.
+     */
     @PostMapping("rag-rewrite-query")
-    public Flux<String> ragRewriteQuery(
-            @RequestBody PromptRequest promptRequest,
-            @RequestParam(defaultValue = "simple") String storeType) {
-        var store = getVectorStore(storeType);
-        var chatClient = ChatClient.builder(chatModel);
+    public Flux<String> ragRewriteQuery(@RequestBody PromptRequest promptRequest,
+                                        @RequestParam(defaultValue = "pgvector") String storeType) {
         var rewriteTransformer = RewriteQueryTransformer.builder()
-                .chatClientBuilder(chatClient)
+                .chatClientBuilder(ChatClient.builder(chatModel))
+                .targetSearchSystem("vector store with internal company policies")
                 .build();
         var translationTransformer = TranslationQueryTransformer.builder()
-                .chatClientBuilder(chatClient)
-                .targetLanguage("English")
-                .build();
-        var retriever = getDocumentRetriever(store, DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD);
-        var retrievalAdvisor = RetrievalAugmentationAdvisor.builder()
-                .documentRetriever(retriever)
-                .queryTransformers(rewriteTransformer,  translationTransformer)
-                .build();
-        return ChatClient.builder(chatModel)
-                .defaultAdvisors(retrievalAdvisor)
-                .build()
-                .prompt()
-                .user(promptRequest.userPromptText())
-                .stream()
-                .content();
-    }
-
-    @PostMapping("rag-query-expander")
-    public Flux<String> ragQueryExpander(
-            @RequestBody PromptRequest promptRequest,
-            @RequestParam(defaultValue = "simple") String storeType) {
-        var store = getVectorStore(storeType);
-        var queryExpander = MultiQueryExpander.builder()
                 .chatClientBuilder(ChatClient.builder(chatModel))
-                .numberOfQueries(3)
-                .includeOriginal(true)
+                .targetLanguage("Polish")
                 .build();
-        var retriever = getDocumentRetriever(store, DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD);
-        var retrievalAdvisor = RetrievalAugmentationAdvisor.builder()
-                .documentRetriever(retriever)
-                .queryExpander(queryExpander)
-                .build();
-        return ChatClient.builder(chatModel)
-                .defaultAdvisors(retrievalAdvisor)
-                .build()
-                .prompt()
-                .user(promptRequest.userPromptText())
-                .stream()
-                .content();
+        return stream(promptRequest, RetrievalAugmentationAdvisor.builder()
+                .queryTransformers(rewriteTransformer, translationTransformer)
+                .documentRetriever(companyDocuments(documentStore.vectorStore(storeType), DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD))
+                .build());
     }
 
+    /**
+     * Searches with several variants of the question and joins the results. Finds more, but costs an extra model call.
+     */
+    @PostMapping("rag-query-expander")
+    public Flux<String> ragQueryExpander(@RequestBody PromptRequest promptRequest,
+                                         @RequestParam(defaultValue = "pgvector") String storeType) {
+        return stream(promptRequest, RetrievalAugmentationAdvisor.builder()
+                .queryExpander(queryExpander())
+                .documentRetriever(companyDocuments(documentStore.vectorStore(storeType), DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD))
+                .build());
+    }
 
+    /**
+     * All steps together, with sources in the answer and a controlled reply when nothing was found.
+     */
+    @PostMapping("rag-full-pipeline")
+    public Flux<String> ragFullPipeline(@RequestBody PromptRequest promptRequest,
+                                        @RequestParam(defaultValue = "4") int keepTopDocuments,
+                                        @RequestParam(defaultValue = "false") boolean allowEmptyContext) {
+        // No targetSearchSystem here: with a hint about company policies the rewriter makes even off-topic questions
+        // look relevant
+        var queryTransformer = RewriteQueryTransformer.builder()
+                .chatClientBuilder(ChatClient.builder(chatModel))
+                .build();
+        var queryAugmenter = ContextualQueryAugmenter.builder()
+                .promptTemplate(CITING_PROMPT)
+                .emptyContextPromptTemplate(EMPTY_CONTEXT_PROMPT)
+                .documentFormatter(RagController::formatWithSources)
+                .allowEmptyContext(allowEmptyContext)
+                .build();
+        return stream(promptRequest, RetrievalAugmentationAdvisor.builder()
+                .queryTransformers(queryTransformer)
+                .queryExpander(queryExpander())
+                .documentRetriever(companyDocuments(pgVectorStore, DEFAULT_TOP_K, PIPELINE_SIMILARITY_THRESHOLD))
+                // Expanded queries return more documents than needed, keep only the best ones
+                .documentPostProcessors((_, documents) -> documents.stream()
+                        .sorted(Comparator.comparingDouble(RagController::score).reversed())
+                        .limit(keepTopDocuments)
+                        .toList())
+                .queryAugmenter(queryAugmenter)
+                .build());
+    }
+
+    /**
+     * RAG without the advisor: search, build the context and call the model by hand.
+     * The metadata filter narrows the search, e.g. to the documents of one department.
+     */
     @PostMapping("rag-filter-by-metadata")
     public Flux<String> ragFilterByMetadata(@RequestBody PromptRequest promptRequest,
-                                            @RequestParam(required = false) String genre,
-                                            @RequestParam(required = false) Integer year,
-                                            @RequestParam(required = false) String author
-    ) {
-        var filterExpression = buildFilterExpression(genre, year, author);
-        var searchRequestBuilder = SearchRequest.builder()
+                                            @RequestParam(required = false) Department department,
+                                            @RequestParam(required = false) String source) {
+        var searchRequest = SearchRequest.builder()
                 .query(promptRequest.userPromptText())
                 .topK(DEFAULT_TOP_K)
-                .similarityThreshold(DEFAULT_SIMILARITY_THRESHOLD);
-        if (filterExpression != null) {
-            var expression = new FilterExpressionTextParser().parse(filterExpression);
-            searchRequestBuilder.filterExpression(expression);
-        }
-        var documents = pgVectorStore.similaritySearch(searchRequestBuilder.build());
-        // documents.get(0).getMetadata();
-        var context = documents.stream()
-                .map(Document::getFormattedContent)
-                .collect(Collectors.joining());
-
-        // Hand-written augmentation - this is what ContextualQueryAugmenter does for you
-        var systemMessage = """
-              Answer the question using only the context below.
-              If the context is empty or does not contain the answer, say that you do not know.
-
-              CONTEXT:
-              %s
-               """.formatted(context);
-
-        return ChatClient.builder(chatModel).build()
+                .similarityThreshold(DEFAULT_SIMILARITY_THRESHOLD)
+                .filterExpression(CompanyDocumentStore.filter(department, source))
+                .build();
+        var context = formatWithSources(pgVectorStore.similaritySearch(searchRequest));
+        return ChatClient.create(chatModel)
                 .prompt()
+                .system(SYSTEM_PROMPT + """
+
+                        If the context is empty or does not contain the answer, say that you do not know.
+
+                        CONTEXT:
+                        """ + context)
                 .user(promptRequest.userPromptText())
-                .system(systemMessage)
                 .stream()
                 .content();
     }
 
-    // Builds the portable filter syntax understood by FilterExpressionTextParser
-    private String buildFilterExpression(String genre, Integer year, String author) {
-        var expr = new StringBuilder();
-
-        if (genre != null) {
-            expr.append(String.format("genre == '%s'", genre));
-        }
-        if (year != null) {
-            if (!expr.isEmpty()) expr.append(" && ");
-            expr.append(String.format("year >= %d", year));
-        }
-        if (author != null) {
-            if (!expr.isEmpty()) expr.append(" && ");
-            expr.append(String.format("author == '%s'", author));
-        }
-
-        return expr.isEmpty() ? null : expr.toString();
+    /**
+     * A follow-up such as "and abroad?" means nothing to a search engine. The history and the question are therefore
+     * compressed into one standalone query, returned as {@code searchedQueries}.
+     */
+    @PostMapping("rag-conversational/{sessionId}")
+    public Map<String, Object> ragConversational(@PathVariable String sessionId, @RequestBody PromptRequest promptRequest) {
+        var searchedQueries = new CopyOnWriteArrayList<String>();
+        var compressionTransformer = CompressionQueryTransformer.builder()
+                .chatClientBuilder(ChatClient.builder(chatModel))
+                .build();
+        var retrievalAdvisor = RetrievalAugmentationAdvisor.builder()
+                .queryTransformers(query -> {
+                    var standaloneQuery = compressionTransformer.transform(query);
+                    searchedQueries.add(standaloneQuery.text());
+                    return standaloneQuery;
+                })
+                .documentRetriever(companyDocuments(pgVectorStore, DEFAULT_TOP_K, DEFAULT_SIMILARITY_THRESHOLD))
+                .build();
+        var answer = ChatClient.builder(chatModel)
+                .defaultSystem(SYSTEM_PROMPT)
+                .defaultAdvisors(SessionAdvisors.builder(sessionService).build())
+                .defaultAdvisors(retrievalAdvisor)
+                .build()
+                .prompt()
+                .user(promptRequest.userPromptText())
+                .advisors(SessionAdvisors.session("rag:" + sessionId))
+                .call()
+                .content();
+        return Map.of("searchedQueries", searchedQueries, "answer", String.valueOf(answer));
     }
 
+    /**
+     * Decision models as post-processors: the first removes fragments with a prompt injection, the second reranks the
+     * rest. The filter goes first, so the reranker works only on safe documents.
+     */
+    @PostMapping("rag-decision")
+    public Map<String, Object> ragDecision(@RequestBody PromptRequest promptRequest) {
+        var retrievalAdvisor = RetrievalAugmentationAdvisor.builder()
+                .documentRetriever(companyDocuments(pgVectorStore, DECISION_CANDIDATES, DEFAULT_SIMILARITY_THRESHOLD))
+                .documentPostProcessors(
+                        new PromptInjectionFilter(decisionModel),
+                        DecisionDocumentReranker.builder(decisionModel).topK(DECISION_TOP_K).build())
+                .build();
+        var response = chatClient(retrievalAdvisor)
+                .prompt(promptRequest.userPromptText())
+                .call()
+                .chatClientResponse();
+        return Map.of(
+                "answer", String.valueOf(response.chatResponse().getResult().getOutput().getText()),
+                "documents", retrievedDocuments(response).stream()
+                        .map(document -> Map.of(
+                                "source", sourceOf(document),
+                                "text", abbreviate(document.getText()),
+                                "rerankScore", String.valueOf(document.getMetadata().get(DecisionDocumentReranker.SCORE_METADATA_KEY))))
+                        .toList());
+    }
+
+    /**
+     * Search results without the model. Start here when answers are poor: it shows whether retrieval or generation is
+     * to blame.
+     */
     @PostMapping("rag-debug")
     public Map<String, Object> debugPgVectorStore(@RequestBody PromptRequest promptRequest) {
         var searchRequest = SearchRequest.builder()
@@ -203,137 +263,77 @@ public class RagController {
                 .similarityThreshold(DEFAULT_SIMILARITY_THRESHOLD)
                 .build();
         var documents = pgVectorStore.similaritySearch(searchRequest);
-
-        var result = new LinkedHashMap<String, Object>();
-        result.put("documentsCount", documents.size());
-        result.put("documents", documents.stream()
-                .map(doc -> {
-                    var docInfo = new LinkedHashMap<String, Object>();
-                    docInfo.put("id", doc.getId());
-                    docInfo.put("content", doc.getText().substring(0, Math.min(100, doc.getText().length())) + "...");
-                    docInfo.put("metadata", doc.getMetadata());
-                    return docInfo;
+        return Map.of("documentsCount", documents.size(), "documents", documents.stream()
+                .map(document -> {
+                    var description = new LinkedHashMap<String, Object>();
+                    description.put("id", document.getId());
+                    description.put("score", document.getScore());
+                    description.put("content", abbreviate(document.getText()));
+                    description.put("metadata", document.getMetadata());
+                    return description;
                 })
                 .toList());
-
-        return result;
     }
 
-    @Value("classpath:docs/spring-ai-overview.md")
-    private Resource markdownDocument;
+    private Flux<String> stream(PromptRequest promptRequest, RetrievalAugmentationAdvisor retrievalAdvisor) {
+        return chatClient(retrievalAdvisor)
+                .prompt(promptRequest.userPromptText())
+                .stream()
+                .content();
+    }
 
-    @Value("classpath:docs/rag-notes.txt")
-    private Resource textDocument;
-
-    /**
-     * Extract only. MarkdownDocumentReader can split on horizontal rules, keep the heading
-     * hierarchy as metadata, and include or drop code blocks - so the structure of the source
-     * survives into the Documents instead of being flattened into one blob.
-     */
-    @GetMapping("read-markdown")
-    public List<Map<String, Object>> readMarkdown() {
-        var config = MarkdownDocumentReaderConfig.builder()
-                .withHorizontalRuleCreateDocument(true)
-                .withIncludeCodeBlock(false)
-                .withIncludeBlockquote(false)
-                .withAdditionalMetadata("source", "spring-ai-overview.md")
+    private ChatClient chatClient(RetrievalAugmentationAdvisor retrievalAdvisor) {
+        return ChatClient.builder(chatModel)
+                .defaultSystem(SYSTEM_PROMPT)
+                .defaultAdvisors(retrievalAdvisor)
                 .build();
-        var reader = new MarkdownDocumentReader(markdownDocument, config);
-        return describe(reader.get());
     }
 
-    @GetMapping("split")
-    public List<Map<String, Object>> split(@RequestParam(defaultValue = "200") int chunkSize) {
-        var documents = new TextReader(textDocument).get();
-        var splitter = TokenTextSplitter.builder()
-                .withChunkSize(chunkSize)
-                // chunks shorter than this are dropped rather than embedded as noise
-                .withMinChunkLengthToEmbed(20)
-                .withKeepSeparator(false)
+    private MultiQueryExpander queryExpander() {
+        return MultiQueryExpander.builder()
+                .chatClientBuilder(ChatClient.builder(chatModel))
+                .numberOfQueries(3)
+                .includeOriginal(true)
                 .build();
-        return describe(splitter.apply(documents));
     }
 
-    /**
-     * Transform with an LLM in the loop. Both enrichers call a ChatModel once per document and
-     * write the result into the metadata map - not into the text, so the extra information does
-     * not distort the embedding.
-     * <p>
-     * KeywordMetadataEnricher adds an "excerpt_keywords" entry; SummaryMetadataEnricher adds
-     * "section_summary" and, for PREVIOUS/NEXT, summaries of the neighbouring chunks, which helps
-     * a retrieved chunk carry some of its surrounding context.
-     * <p>
-     * This is expensive - one model call per document per enricher - so it belongs in an offline
-     * indexing job, not in the request path.
-     */
-    @GetMapping("enrich")
-    public List<Map<String, Object>> enrich() {
-        var documents = new TextReader(textDocument).get();
-        var chunks = TokenTextSplitter.builder().withChunkSize(200).build().apply(documents);
-
-        var keywordEnricher = KeywordMetadataEnricher.builder(chatModel)
-                .keywordCount(5)
+    private static VectorStoreDocumentRetriever companyDocuments(VectorStore vectorStore, int topK, double similarityThreshold) {
+        return VectorStoreDocumentRetriever.builder()
+                .vectorStore(vectorStore)
+                .topK(topK)
+                .similarityThreshold(similarityThreshold)
+                // The table is shared with the other examples, so always limit the search to company documents
+                .filterExpression(CompanyDocumentStore.filter(null, null))
                 .build();
-        var summaryEnricher = new SummaryMetadataEnricher(chatModel,
-                List.of(SummaryMetadataEnricher.SummaryType.CURRENT),
-                SummaryMetadataEnricher.DEFAULT_SUMMARY_EXTRACT_TEMPLATE,
-                MetadataMode.ALL);
-
-        return describe(summaryEnricher.apply(keywordEnricher.apply(chunks)));
     }
 
-    /**
-     * The complete pipeline, all three stages chained. The VectorStore is the DocumentWriter:
-     * accept() embeds every chunk and stores the vector with its text and metadata.
-     */
-    @PostMapping("ingest")
-    public Map<String, Object> ingest(@RequestParam(defaultValue = "300") int chunkSize) {
-        var config = MarkdownDocumentReaderConfig.builder()
-                .withAdditionalMetadata("source", "spring-ai-overview.md")
-                .build();
-
-        var extracted = new MarkdownDocumentReader(markdownDocument, config).get();
-        var transformed = TokenTextSplitter.builder()
-                .withChunkSize(chunkSize)
-                .build()
-                .apply(extracted);
-        pgVectorStore.accept(transformed);
-
-        return Map.of("documentsRead", extracted.size(), "chunksStored", transformed.size());
+    private static List<Document> retrievedDocuments(ChatClientResponse response) {
+        return response.context().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT) instanceof List<?> documents
+                ? documents.stream().map(Document.class::cast).toList()
+                : List.of();
     }
 
-    /**
-     * The same pipeline with a different sink. FileDocumentWriter is useful to inspect exactly
-     * what would have been embedded before paying for the embeddings.
-     */
-    @PostMapping("dump")
-    public Map<String, Object> dump(@RequestParam(defaultValue = "target/etl-dump.txt") String fileName) {
-        var chunks = TokenTextSplitter.builder()
-                .withChunkSize(300)
-                .build()
-                .apply(new TextReader(textDocument).get());
-        // withDocumentMarkers writes an index line before each document, metadataMode selects
-        // which metadata ends up in the file
-        new FileDocumentWriter(fileName, true, MetadataMode.ALL, false).accept(chunks);
-        return Map.of("file", fileName, "chunks", chunks.size());
-    }
-
-    private List<Map<String, Object>> describe(List<Document> documents) {
+    private static String formatWithSources(List<Document> documents) {
         return documents.stream()
-                .map(document -> Map.<String, Object>of(
-                        "id", document.getId(),
-                        "length", document.getText() == null ? 0 : document.getText().length(),
-                        "text", abbreviate(document.getText()),
-                        "metadata", document.getMetadata()))
-                .toList();
+                .map(document -> "[%s]\n%s".formatted(sourceOf(document), document.getText()))
+                .collect(Collectors.joining("\n\n"));
     }
 
-    private String abbreviate(String text) {
+    private static String sourceOf(Document document) {
+        var source = String.valueOf(document.getMetadata().get(CompanyDocumentStore.SOURCE));
+        var page = document.getMetadata().get(PagePdfDocumentReader.METADATA_START_PAGE_NUMBER);
+        return page == null ? source : "%s, page %s".formatted(source, page);
+    }
+
+    private static double score(Document document) {
+        return document.getScore() == null ? 0 : document.getScore();
+    }
+
+    private static String abbreviate(String text) {
         if (text == null) {
             return "";
         }
-        return text.length() <= 180 ? text : text.substring(0, 180) + "...";
+        return text.length() <= PREVIEW_LENGTH ? text : text.substring(0, PREVIEW_LENGTH) + "...";
     }
-
 
 }

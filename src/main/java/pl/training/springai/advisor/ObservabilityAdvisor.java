@@ -14,22 +14,8 @@ import reactor.core.publisher.Flux;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Logs what actually goes to the model and what comes back.
- * <p>
- * This is a teaching implementation - it shows where the data lives in the API. In production the
- * same information is available out of the box: Spring AI publishes Micrometer observations for
- * every ChatClient, ChatModel, tool call and vector store operation, including the gen_ai.*
- * metrics and spans. Enable spring.ai.chat.observations.log-prompt / log-completion instead of
- * writing an advisor like this one.
- * <p>
- * Worth noting where the interesting data sits:
- * <ul>
- *   <li>{@code ChatClientRequest.prompt()} - the final list of Messages, after every earlier
- *       advisor (memory, RAG, guardrails) has had its say;</li>
- *   <li>{@code ChatResponse.getMetadata()} - the model id and the Usage record with the token
- *       counts. Since Spring AI 2.0 the usage reported for a tool-calling exchange is cumulative
- *       across all the internal round trips of the loop, not just the last one.</li>
- * </ul>
+ * Logs what goes to the model and what comes back. It shows where the data lives in the API; in production use the
+ * built-in Micrometer observations instead (see the {@code observability} profile).
  */
 public class ObservabilityAdvisor implements CallAdvisor, StreamAdvisor {
 
@@ -55,12 +41,13 @@ public class ObservabilityAdvisor implements CallAdvisor, StreamAdvisor {
         return response;
     }
 
-    /**
-     * The streaming counterpart. There is no single response object to inspect, so the metadata is
-     * taken from the last chunk that carries it and logged once the Flux terminates.
-     */
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
+        // defer: the clock starts on subscription, separately for each subscriber
+        return Flux.defer(() -> observeStream(request, chain));
+    }
+
+    private Flux<ChatClientResponse> observeStream(ChatClientRequest request, StreamAdvisorChain chain) {
         var startTime = System.currentTimeMillis();
         logRequest(request);
         var lastWithUsage = new AtomicReference<ChatClientResponse>();
@@ -68,7 +55,9 @@ public class ObservabilityAdvisor implements CallAdvisor, StreamAdvisor {
                 .doOnNext(chunk -> {
                     var chatResponse = chunk.chatResponse();
                     if (chatResponse != null && chatResponse.getMetadata() != null
-                            && chatResponse.getMetadata().getUsage() != null) {
+                            && chatResponse.getMetadata().getUsage() != null
+                            && chatResponse.getMetadata().getUsage().getTotalTokens() > 0) {
+                        // Token usage usually arrives only in the last chunk
                         lastWithUsage.set(chunk);
                     }
                 })
@@ -85,11 +74,9 @@ public class ObservabilityAdvisor implements CallAdvisor, StreamAdvisor {
 
     private void logRequest(ChatClientRequest request) {
         logger.info("========== LLM REQUEST ==========");
-        // getContents() renders every message of the prompt as plain text
-        var userMessage = request.prompt().getContents();
+        var userMessage = request.prompt().getUserMessage().getText();
         logger.info("User message: {}", userMessage);
 
-        // getInstructions() is the raw message list - roles included
         request.prompt().getInstructions().stream()
                 .filter(msg -> msg instanceof SystemMessage)
                 .findFirst()
@@ -101,7 +88,6 @@ public class ObservabilityAdvisor implements CallAdvisor, StreamAdvisor {
         logger.info("========== LLM RESPONSE ==========");
         var chatResponse = response.chatResponse();
         if (chatResponse != null && chatResponse.getResult() != null) {
-            // a ChatResponse holds a list of Generations; getResult() is the first one
             var content = chatResponse.getResult().getOutput().getText();
             logger.info("Content: {}", content);
             logMetadata(response);

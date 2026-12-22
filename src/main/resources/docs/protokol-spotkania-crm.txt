@@ -1,0 +1,13 @@
+Protokół ze spotkania projektowego: wdrożenie nowego CRM
+Data: 14 stycznia 2026 r. Miejsce: sala Bałtyk oraz online.
+Obecni: Marta Zielińska (sprzedaż), Piotr Wrona (IT), Agnieszka Lis (finanse), Tomasz Bury (dostawca, firma Kontakto).
+
+Status migracji danych. Piotr Wrona poinformował, że do systemu testowego przeniesiono 48 tysięcy z 61 tysięcy kontaktów. Pozostałe rekordy mają zdublowane numery NIP i wymagają ręcznej weryfikacji przez dział sprzedaży. Ustalono, że sprzedaż dostarczy oczyszczoną listę do 23 stycznia. Odpowiedzialna: Marta Zielińska.
+
+Integracja z systemem fakturowania. Tomasz Bury potwierdził, że interfejs do wymiany faktur będzie gotowy 6 lutego, czyli dwa tygodnie później, niż zakładał harmonogram. Powodem jest zmiana formatu faktur ustrukturyzowanych w KSeF. Agnieszka Lis zwróciła uwagę, że bez tej integracji zamknięcie lutego trzeba będzie wykonać ręcznie, co zajmie około 30 godzin pracy działu finansów.
+
+Budżet. Dotychczas wykorzystano 182 tysiące złotych z zatwierdzonych 240 tysięcy. Dostawca zgłosił dodatkowe prace przy raportach menedżerskich wycenione na 27 tysięcy złotych. Decyzję odłożono do czasu przedstawienia szczegółowej wyceny. Odpowiedzialny: Tomasz Bury, termin 20 stycznia.
+
+Szkolenia. Szkolenia dla handlowców odbędą się 10 i 11 lutego w dwóch grupach po 18 osób. Materiały przygotuje dostawca, a zapisy prowadzi dział HR. Uczestnicy muszą wcześniej zalogować się do systemu testowego i zgłosić problemy z dostępem.
+
+Ryzyka. Największym ryzykiem jest termin uruchomienia produkcyjnego planowany na 2 marca. Jeśli integracja z fakturowaniem opóźni się o kolejny tydzień, start zostanie przesunięty na 16 marca, aby nie kolidował z zamknięciem miesiąca. Decyzja zapadnie na następnym spotkaniu 11 lutego o godzinie 10:00.

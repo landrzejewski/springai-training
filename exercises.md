@@ -125,7 +125,7 @@ w Servletach albo aspektów w AOP.
    - w trybie `stream` odpowiedź przychodzi w wielu kawałkach. Informacje o zużyciu zwykle są tylko w ostatnim
      kawałku, więc zapamiętuj je w trakcie (`doOnNext`), a wypisz po zakończeniu strumienia (`doOnComplete`).
      Uwaga: dla API zgodnego z OpenAI dostawca zwraca zużycie tokenów w streamingu tylko wtedy, gdy włączysz
-     opcję `stream-usage: true` w konfiguracji czatu w `application.yml` (obok `model` i `temperature`). Bez niej licznik będzie pusty.
+     opcję `stream-options.include-usage: true` w konfiguracji czatu w `application.yml` (obok `model` i `temperature`). Bez niej licznik będzie pusty.
 
 3. **Rejestracja i kolejność:**
    - zarejestruj oba advisory jako domyślne w `AppConfig` (obok advisora pamięci sesji),
@@ -144,7 +144,7 @@ curl -X POST localhost:8080/chat-with-conversation/test \
 - W logu `SimpleLoggerAdvisor` / DEBUG widać, że do modelu poszło `Mój mail to [EMAIL], tel. [PHONE]...`.
 - W tabelach sesji w bazie `training` (PostgreSQL) **nie ma** oryginalnego adresu ani telefonu.
 - Na pytanie „Jaki jest mój e-mail?” model nie zna prawdziwego adresu.
-- Po każdym zapytaniu (`/chat` i `/chat-with-straming`) w logu pojawia się linia `[USAGE] ...`.
+- Po każdym zapytaniu (`/chat` i `/chat-with-streaming`) w logu pojawia się linia `[USAGE] ...`.
 
 ---
 
@@ -271,7 +271,7 @@ uruchamia się offline, a nie przy każdym zapytaniu.
 
 2. **Serwis indeksujący.** Utwórz klasę `KnowledgeBaseIngestionService` (pakiet `exercises.kb`), która:
    - dla każdego pliku dobiera właściwy reader (wzoruj się na endpointach `/read-markdown`, `/split`, `/ingest`
-     w `RagController`),
+     w `EtlController`),
    - do każdego dokumentu dodaje metadane: `source` (nazwa pliku), `docType` (`TERMS`, `RETURNS`, `SHIPPING`, `FAQ`)
      oraz `version` (np. data indeksowania),
    - dzieli dokumenty przez `TokenTextSplitter` z konfigurowalnym rozmiarem fragmentu,

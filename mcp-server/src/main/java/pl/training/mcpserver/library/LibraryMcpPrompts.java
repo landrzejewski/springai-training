@@ -11,8 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Ćwiczenie 9, krok 4: prompty (szablony wybierane przez użytkownika, np. jako "slash command" w Claude Desktop).
- * Serwer jest właścicielem dobrego promptu dla swojej domeny - klienci nie muszą go kopiować.
+ * Ready-made prompts for the library. They refer to the server's own tools and resources by name.
  */
 @Component
 public class LibraryMcpPrompts {

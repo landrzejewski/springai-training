@@ -1,9 +1,7 @@
 package pl.training.mcpserver.library;
 
 /**
- * Ćwiczenie 9: błąd "biznesowy" narzędzia. Wyjątek rzucony z metody @McpTool trafia do klienta jako
- * CallToolResult z isError = true i treścią komunikatu - model dostaje czytelny tekst i może poprawić wywołanie
- * (np. podać dokładny tytuł), zamiast dostać błąd protokołu JSON-RPC.
+ * Business error. The message goes to the model as a tool error, so it should say what to do next.
  */
 public class LibraryException extends RuntimeException {
 

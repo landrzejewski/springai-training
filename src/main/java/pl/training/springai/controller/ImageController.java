@@ -1,10 +1,7 @@
 package pl.training.springai.controller;
 
-import io.micrometer.observation.ObservationRegistry;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.image.ImageModel;
-import org.springframework.ai.image.ImageOptionsBuilder;
 import org.springframework.ai.image.ImagePrompt;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +16,9 @@ import pl.training.springai.model.PromptRequest;
 
 import java.util.Base64;
 
+/**
+ * Image generation and description of an image by a multimodal chat model.
+ */
 @RestController
 public class ImageController {
 
@@ -27,32 +27,16 @@ public class ImageController {
 
     public ImageController(ImageModel imageModel, OpenAiChatModel chatModel) {
         this.imageModel = imageModel;
-        // no memory - describing an image is a one-off request, and the primary ChatClient's
-        // memory advisor would require a conversation id
         this.chatClient = ChatClient.builder(chatModel).build();
     }
 
-    /**
-     * Image generation goes through ImageModel, a separate abstraction from ChatModel: it takes an
-     * ImagePrompt and returns images rather than text. ImageOptionsBuilder is the portable options
-     * builder, so the same code works across providers - only the values are provider-specific.
-     * ResponseFormat decides what the result carries: "url" gives a link that expires, "b64_json"
-     * embeds the bytes in the response - which is why getB64Json() is read here instead of getUrl().
-     */
-
     @PostMapping("image-generation")
     public ResponseEntity<byte[]> imageGeneration(@RequestBody PromptRequest promptRequest) {
-        var options = ImageOptionsBuilder.builder()
-                //.model("qwen-image-hq")
-                .width(1024)
-                .height(1024)
-                //.responseFormat("url")
-                .build();
-        var prompt = new ImagePrompt(promptRequest.userPromptText(), options);
+        var prompt = new ImagePrompt(promptRequest.userPromptText());
         var image = imageModel.call(prompt)
                 .getResult()
                 .getOutput()
-                //.getUrl()
+                // The gateway returns the image inside the response (response-format: b64_json), not as a link
                 .getB64Json();
         var bytes = Base64.getDecoder().decode(image);
         return ResponseEntity
@@ -71,9 +55,9 @@ public class ImageController {
                 .prompt()
                 .user(spec -> spec
                         .text(promptRequest.userPromptText())
+                        // Media is a part of the user message, so the question and the image go together
                         .media(MediaType.IMAGE_JPEG, image)
                 )
-               // .options(ChatOptions.builder().model("gemma-4-31b"))
                 .call()
                 .content();
     }
