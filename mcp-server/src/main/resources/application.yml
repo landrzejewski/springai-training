@@ -13,3 +13,23 @@ logging:
     console: OFF
   file:
     name: ./mcp-logs.log
+---
+spring:
+  config:
+    activate:
+      on-profile: http
+  main:
+    banner-mode: console
+    web-application-type: servlet
+  ai:
+    mcp:
+      server:
+        stdio: false
+        protocol: streamable
+        modern:
+          mcp-endpoint: /mcp
+server:
+  port: 8090
+logging:
+  threshold:
+    console: TRACE

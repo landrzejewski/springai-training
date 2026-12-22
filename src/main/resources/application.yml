@@ -19,6 +19,8 @@ spring:
           initialize-schema: always
     mcp:
       client:
+        stdio:
+          servers-configuration: classpath:mcp-servers.json
         streamable-http:
           connections:
             mcp-search:
