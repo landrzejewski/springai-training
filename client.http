@@ -194,10 +194,77 @@ Ile dni zostało do Nowego Roku?
 
 ###
 
-POST http://localhost:8080/basic-rag-query
-Accept: application/stream+json
+POST http://localhost:8080/basic-rag-query?storeType=pgvector
+Content-Type: application/json
 
-What books about ram memory do you recommend? Return title and author
+{
+  "userPromptText": "What books about microservices do you recommend? Return title and author"
+}
+
+###
+
+POST http://localhost:8080/rag-rewrite-query?storeType=pgvector
+Content-Type: application/json
+
+{
+  "userPromptText": "Jakie książki polecsz pod kątem devops"
+}
+
+###
+
+POST http://localhost:8080/rag-filter-by-metadata?year=2015&genre=Programming
+Content-Type: application/json
+
+{
+  "userPromptText": "Compare those books"
+}
+
+###
+
+POST http://localhost:8080/rag-debug
+Content-Type: application/json
+
+{
+  "userPromptText": "Compare those books"
+}
+
+###
+
+POST http://localhost:8080/rag-full-pipeline?keepTopDocuments=1
+Content-Type: application/json
+
+{
+  "userPromptText": "Which books should I read about software architecture and microservices?"
+}
+
+###
+
+POST http://localhost:8080/rag-full-pipeline?allowEmptyContext=false
+Content-Type: application/json
+
+{
+  "userPromptText": "What is the best recipe for Italian pizza?"
+}
+
+###
+
+GET http://localhost:8080/read-markdown
+
+###
+
+GET http://localhost:8080/split?chunkSize=40
+
+###
+
+GET http://localhost:8080/enrich
+
+###
+
+POST http://localhost:8080/dump?fileName=target/etl-dump.txt
+
+###
+
+POST http://localhost:8080/ingest?chunkSize=100
 
 ### Ćwiczenie 1: analiza pojedynczego zgłoszenia
 

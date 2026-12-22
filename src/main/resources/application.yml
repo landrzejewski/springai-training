@@ -31,6 +31,9 @@ spring:
             mcp-search:
               url: https://mcp-search.klasawchmurze.pl
               #endpoint: /mcp
+    vectorstore:
+      pgvector:
+        initialize-schema: true
   datasource:
     url: jdbc:postgresql://localhost:5432/training
     username: admin
